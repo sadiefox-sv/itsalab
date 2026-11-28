@@ -1,0 +1,34 @@
+name: dozzle
+
+services:
+  dozzle:
+    container_name: dozzle
+    image: amir20/dozzle@sha256:244f218c876d6ed766277e71a537f34bfb2c01829e1927737e3673a8327deeb8
+    restart: unless-stopped
+    user: "1000:1000"
+    volumes:
+      - ./data:/data
+    environment:
+      - DOCKER_HOST=tcp://docker-ro:2375
+    healthcheck:
+      test: ["CMD", "/dozzle", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: 256m
+    pids_limit: 100
+    networks:
+      - docker-ro-net
+      - mgmt-net
+
+networks:
+  docker-ro-net:
+    external: true
+  mgmt-net:
+    external: true

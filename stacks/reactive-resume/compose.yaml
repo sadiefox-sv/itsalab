@@ -1,0 +1,149 @@
+name: reactive-resume
+
+# Reactive Resume v5 (resume.example.com), official image instead of building
+# from a source clone. Secrets come from .env (mode 600); see .env.example.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging: *logging
+
+services:
+  postgres:
+    <<: *hardening
+    container_name: rr-postgres
+    image: docker.io/postgres:18   # data is PG 18 format; never float to a new major
+    networks:
+      react-net:
+        aliases:
+          - pg-reactive-resume
+    environment:
+      - POSTGRES_DB=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?set in .env}
+    volumes:
+      - ./postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "postgres"]
+      start_period: 10s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  redis:
+    <<: *hardening
+    container_name: rr-redis
+    image: docker.io/redis:8
+    command: redis-server --appendonly yes
+    networks:
+      react-net:
+        aliases:
+          - redis-reactive-resume
+    volumes:
+      - ./redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      start_period: 5s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  browserless:
+    <<: *hardening
+    container_name: rr-browserless
+    image: ghcr.io/browserless/chromium:latest
+    networks:
+      react-net:
+        aliases:
+          - browserless-reactive-resume
+    environment:
+      - TOKEN=${BROWSERLESS_TOKEN:?set in .env}
+      - HOST=0.0.0.0
+      - CONCURRENT=5
+      - QUEUED=10
+      - HEALTH=true
+    shm_size: "2g"
+    healthcheck:
+      # $$TOKEN is read inside the container, so the token is not in this file.
+      test: ["CMD-SHELL", "curl -fs \"http://localhost:3000/pressure?token=$$TOKEN\" >/dev/null"]
+      start_period: 10s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  seaweedfs:
+    <<: *hardening
+    container_name: rr-seaweedfs
+    image: docker.io/chrislusf/seaweedfs:latest
+    command: server -s3 -filer -dir=/data -ip=0.0.0.0
+    networks:
+      react-net:
+        aliases:
+          - seaweedfs-reactive-resume
+    environment:
+      - AWS_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID:?set in .env}
+      - AWS_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY:?set in .env}
+    volumes:
+      - ./seaweedfs:/data
+    # Bucket reactive-resume already exists. To recreate it:
+    #   docker exec rr-seaweedfs sh -c 'echo "s3.bucket.create -name reactive-resume" | weed shell -master=localhost:9333'
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8888"]
+      start_period: 15s
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  reactive-resume:
+    <<: *hardening
+    container_name: reactive-resume
+    image: docker.io/amruthpillai/reactive-resume:v5.2.3   # same version the database was migrated with
+    # No host port: NPM reaches reactive-resume:3000 over office-net.
+    networks:
+      - react-net
+      - office-net
+    environment:
+      - FLAG_ALLOW_UNSAFE_AI_BASE_URL=true
+      - TZ=Etc/UTC
+      - NODE_ENV=production
+      - APP_URL=https://resume.example.com
+      - PRINTER_APP_URL=http://reactive-resume:3000
+      - PRINTER_ENDPOINT=ws://browserless-reactive-resume:3000?token=${BROWSERLESS_TOKEN:?set in .env}
+      - REDIS_URL=redis://redis-reactive-resume:6379
+      - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD:?set in .env}@pg-reactive-resume:5432/postgres
+      # AUTH_SECRET also encrypts 2FA secrets and ENCRYPTION_SECRET the stored AI
+      # provider key: changing either breaks 2FA login / the AI provider.
+      - AUTH_SECRET=${AUTH_SECRET:?set in .env}
+      - ENCRYPTION_SECRET=${ENCRYPTION_SECRET:?set in .env}
+      - S3_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID:?set in .env}
+      - S3_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY:?set in .env}
+      - S3_ENDPOINT=http://seaweedfs-reactive-resume:8333
+      - S3_BUCKET=reactive-resume
+      - S3_FORCE_PATH_STYLE=true
+    volumes:
+      - ./data:/app/data
+    # Healthcheck comes from the image (node fetch of /api/health).
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      browserless:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+
+networks:
+  # Internal only: databases, storage and the browser have no internet access.
+  # Docker picks the subnet (the old 172.32.0.0/24 is public address space).
+  react-net:
+    internal: true
+  office-net:
+    external: true

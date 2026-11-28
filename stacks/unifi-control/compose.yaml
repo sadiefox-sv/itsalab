@@ -1,0 +1,77 @@
+name: unifi-control
+
+services:
+  unifi-network-application:
+    image: lscr.io/linuxserver/unifi-network-application:latest
+    container_name: unifi-network-application
+    restart: unless-stopped
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      - MONGO_HOST=unifi-db
+      - MONGO_PORT=27017
+      - MONGO_DBNAME=unifi
+      - MONGO_USER=unifi
+      - MONGO_PASS=${MONGO_PASS}
+    volumes:
+      - ./config:/config
+      # Backups the controller produces land here — same tree that
+      # network-config-backup.sh already syncs to nas-host nightly.
+      - /mnt/data/backups/network-configs/unifi:/config/data/backup/autobackup
+    ports:
+      - "8443:8443/tcp"    # web UI + device inform
+      - "3478:3478/udp"    # STUN
+      - "10001:10001/udp"  # AP discovery
+      - "8888:8080/tcp"    # device/inform (used for set-inform adoption)
+      - "6789:6789/tcp"    # mobile speed test
+    depends_on:
+      - unifi-db
+    networks:
+      - util-net
+      - unifi-internal
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  unifi-db:
+    image: mongo:7
+    container_name: unifi-db
+    restart: unless-stopped
+    volumes:
+      - ./db:/data/db
+      - ./mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=root
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD}
+      - MONGO_PASS=${MONGO_PASS}
+    networks:
+      - unifi-internal
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  unifi-internal:
+    driver: bridge
+    internal: true   # no outbound internet from either container by itself — AP firmware
+                      # updates become manual (upload .bin via the controller UI)
+                      # instead of auto-downloaded. Inbound AP<->controller traffic
+                      # via the published ports below is unaffected by this.
+    ipam:
+      config:
+        # Pick a subnet nowhere near your 192.0.2.0/24 LAN. Verify no
+        # existing docker network already claims this before first run:
+        #   docker network inspect $(docker network ls -q) | grep -A2 IPAM
+        - subnet: 172.35.0.0/24
+  util-net:
+    external: true
+    name: util-net

@@ -1,0 +1,275 @@
+/* =====================================================================
+   style.css - how the dashboard looks.
+   Built for a 1024x600 touchscreen viewed from across a room, so:
+   big type, high contrast, big tap targets (at least ~48px tall).
+   ===================================================================== */
+
+/* "Variables": change a colour here and it changes everywhere. */
+:root {
+  --bg:      #0f1316;
+  --panel:   #171d21;
+  --panel-2: #1f272c;
+  --line:    #2a343a;
+  --text:    #e9eef1;
+  --muted:   #8d9aa3;
+  --accent:  #ff8a3d;   /* fox orange */
+  --good:    #5fd08a;
+  --warn:    #f2b84b;
+  --bad:     #ff6b6b;
+}
+
+* { box-sizing: border-box; }   /* padding counts INSIDE the stated width */
+
+html, body {
+  margin: 0; width: 100%; height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--text);
+  font-family: "Inter", "Noto Sans", "DejaVu Sans", system-ui, sans-serif;
+  /* Stop the browser selecting text / showing tap highlights on touch. */
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;       /* no double-tap zoom delay */
+  cursor: none;                     /* no mouse pointer on a wall display */
+}
+/* <button>s set their own cursor, which beats the rule above, so hide the
+   pointer on EVERYTHING explicitly. */
+* { cursor: none !important; }
+
+/* The whole UI is a column: topbar, then the content. */
+/* Fill whatever size the screen really is (1024x600 is only the design
+   target). A fixed 600px height left a blank band at the bottom whenever
+   the browser's viewport was taller than that; now the card grid stretches. */
+#app { width: 100%; height: 100%; display: flex; flex-direction: column;
+       position: relative; transition: filter 1.5s; }
+
+/* Night mode: JS adds this class; everything dims and loses saturation. */
+body.night #app { filter: brightness(0.35) saturate(0.6); }
+
+/* ---------- top bar ---------- */
+#topbar { height: 60px; padding: 0 14px; display: flex; align-items: center;
+          gap: 14px; flex: none; }
+#clockbox { display: flex; align-items: baseline; gap: 14px; }
+#clock { font-size: 38px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#date  { font-size: 20px; color: var(--muted); }
+#status { margin-left: auto; font-size: 15px; color: var(--warn); text-align: right; }
+#ready-btn {
+  height: 44px; padding: 0 18px; border-radius: 22px; border: 0;
+  background: var(--panel-2); color: var(--text); font-size: 19px; font-weight: 600;
+}
+#ready-btn.urgent { background: var(--accent); color: #1a0f05;
+                    animation: pulse 2s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(255,138,61,.25); } }
+
+/* ---------- home layout: 3 columns ---------- */
+#home { flex: 1; min-height: 0; padding: 0 12px 12px; display: grid;
+        grid-template-columns: 290px 1fr 300px; gap: 12px; }
+#rightcol { display: grid; grid-template-rows: 1fr 1fr; gap: 12px; min-height: 0; }
+
+/* Cards are <button>s so they are tappable, but we style them as panels. */
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+  padding: 14px 16px; color: var(--text); text-align: left; font: inherit;
+  display: flex; flex-direction: column; overflow: hidden; min-height: 0;
+}
+.card:active { background: var(--panel-2); }   /* feedback when tapped */
+.card h2 { margin: 0 0 8px; font-size: 15px; font-weight: 700; letter-spacing: .08em;
+           text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; }
+.card h2 .stale { color: var(--warn); text-transform: none; letter-spacing: 0; }
+.err { color: var(--muted); font-size: 17px; line-height: 1.35; }
+
+/* ---------- weather card ---------- */
+.w-now { display: flex; align-items: center; gap: 8px; }
+.w-icon { font-size: 62px; line-height: 1; }
+.w-temp { font-size: 92px; font-weight: 700; line-height: 1; letter-spacing: -2px; }
+.w-sum  { font-size: 24px; margin-top: 6px; }
+.w-sub  { font-size: 18px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+.w-hours { margin-top: auto; border-top: 1px solid var(--line); padding-top: 6px; }
+.w-hours div { display: flex; align-items: center; gap: 10px; font-size: 17px;
+               color: var(--muted); padding: 3px 0; }
+.w-hours .h-t { width: 58px; font-variant-numeric: tabular-nums; }   /* "15:00" is wider than the old "3p" */
+.w-hours .h-i { font-size: 22px; width: 30px; text-align: center; }
+.w-hours .h-d { color: var(--text); font-weight: 600; width: 44px; }
+.w-hours .h-p { margin-left: auto; }
+
+/* ---------- calendar card ---------- */
+.ev { padding: 9px 0; border-top: 1px solid var(--line); }
+.ev:first-of-type { border-top: 0; padding-top: 0; }
+.ev-when  { font-size: 16px; color: var(--accent); font-weight: 600; }
+.ev-title { font-size: 24px; font-weight: 600; margin-top: 2px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev-where { font-size: 16px; color: var(--muted); margin-top: 2px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev-bring { font-size: 16px; color: var(--good); margin-top: 3px; }
+
+.trip-banner { margin-top: auto; padding: 10px 12px; border-radius: 12px;
+               background: var(--panel-2); font-size: 18px; }
+.trip-banner b { color: var(--accent); }
+
+/* ---------- transit rows ---------- */
+.dirlabel { font-size: 14px; color: var(--muted); margin: 4px 0 2px; }
+.arr { display: flex; align-items: center; gap: 10px; padding: 3px 0;
+       font-size: 22px; }
+.arr .when { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums;
+             white-space: nowrap; }   /* keep "12 min" on one line */
+.arr .late { color: var(--warn); font-size: 15px; font-weight: 600; }
+.arr .dest { color: var(--muted); font-size: 16px; white-space: nowrap;
+             overflow: hidden; text-overflow: ellipsis; max-width: 120px; min-width: 0; }
+.badge { width: 30px; height: 30px; border-radius: 50%; flex: none;
+         display: inline-flex; align-items: center; justify-content: center;
+         font-weight: 800; font-size: 18px; color: #fff; background: #6b7780; }
+.badge.bus { border-radius: 8px; width: auto; padding: 0 8px; background: #1f6fb5; }
+/* Official MTA colours by line group */
+.line-A, .line-C, .line-E { background: #0039a6; }
+.line-B, .line-D, .line-F, .line-M { background: #ff6319; }
+.line-G { background: #6cbe45; }
+.line-J, .line-Z { background: #996633; }
+.line-N, .line-Q, .line-R, .line-W { background: #fccc0a; color: #111; }
+.line-L { background: #a7a9ac; }
+.line-1, .line-2, .line-3 { background: #ee352e; }
+.line-4, .line-5, .line-6 { background: #00933c; }
+.line-7 { background: #b933ad; }
+
+/* ---------- full-screen detail sheet ---------- */
+#sheet { position: absolute; inset: 0; background: var(--bg); z-index: 5;
+         padding: 12px 14px 14px; display: flex; flex-direction: column; }
+#sheet[hidden] { display: none; }
+#back-btn { align-self: flex-start; height: 48px; padding: 0 20px; border-radius: 24px;
+            border: 0; background: var(--panel-2); color: var(--text);
+            font-size: 20px; font-weight: 600; flex: none; }
+#sheet-body { flex: 1; min-height: 0; overflow-y: auto; margin-top: 10px;
+              -webkit-overflow-scrolling: touch; }
+#sheet-body h1 { margin: 0 0 6px; font-size: 34px; }
+.sub { color: var(--muted); font-size: 20px; }
+
+.hour-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 14px; }
+.hour-grid div { background: var(--panel); border-radius: 14px; padding: 12px; text-align: center;
+                 font-size: 16px; color: var(--muted); }
+.hour-grid b { display: block; font-size: 30px; color: var(--text); }
+.hour-grid .ic { font-size: 34px; }
+
+.list-row { display: flex; align-items: center; gap: 14px; background: var(--panel);
+            border-radius: 14px; padding: 12px 16px; margin-bottom: 8px;
+            width: 100%; border: 0; color: var(--text); font: inherit; text-align: left; }
+.list-row .t { font-size: 24px; font-weight: 600; }
+.list-row .s { font-size: 17px; color: var(--muted); }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.panel { background: var(--panel); border-radius: 16px; padding: 14px 16px; }
+.panel h3 { margin: 0 0 8px; font-size: 15px; letter-spacing: .08em;
+            text-transform: uppercase; color: var(--muted); }
+.alert { background: #3a2a10; color: var(--warn); border-radius: 12px;
+         padding: 10px 14px; font-size: 17px; margin-bottom: 8px; line-height: 1.35; }
+
+.notes { font-size: 21px; line-height: 1.45; white-space: pre-wrap; }
+.check { display: flex; align-items: center; gap: 12px; font-size: 24px;
+         padding: 10px 6px; border: 0; background: none; color: var(--text);
+         font-family: inherit; width: 100%; text-align: left; }
+.check .box { width: 32px; height: 32px; border-radius: 8px; border: 3px solid var(--muted);
+              display: inline-flex; align-items: center; justify-content: center;
+              font-size: 22px; flex: none; }
+.check.done { color: var(--muted); text-decoration: line-through; }
+.check.done .box { background: var(--good); border-color: var(--good); color: #062; }
+
+/* getting-ready screen */
+.leave { font-size: 22px; color: var(--muted); }
+.leave-big { font-size: 64px; font-weight: 800; line-height: 1.05; color: var(--accent); }
+.leave-big.late { color: var(--bad); }
+.leave-big.ok { color: var(--good); }
+.leg { display: flex; align-items: center; gap: 12px; font-size: 22px; padding: 7px 0; }
+.leg .time { margin-left: auto; color: var(--muted); font-size: 18px; }
+.leg .det { display: block; font-size: 15px; color: var(--muted); margin-top: 1px; }
+.leg .ic { width: 34px; text-align: center; font-size: 24px; }
+.note-line { font-size: 18px; color: var(--muted); margin-top: 6px; }
+.rain { color: var(--warn); font-size: 20px; margin-top: 8px; }
+
+/* ---------- multiple calendars / stations / stops ---------- */
+/* Each event carries its calendar's colour as a bar on the left. */
+.ev { border-left: 4px solid var(--cal, transparent); padding-left: 10px; }
+.cal-name { color: var(--muted); font-weight: 500; }
+
+.stname { font-size: 15px; font-weight: 700; margin: 6px 0 1px; }
+.more { margin-top: auto; font-size: 14px; color: var(--muted); }
+
+/* Compact subway line: "Manhattan  (C) 3m  (A) 8m  (C) 13m" */
+.crow { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: 16px; }
+.clabel { width: 70px; flex: none; color: var(--muted); font-size: 14px;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip { display: inline-flex; align-items: center; gap: 3px; font-weight: 700;
+        font-variant-numeric: tabular-nums; }
+.badge.sm { width: 20px; height: 20px; font-size: 12px; }
+
+/* Many station rows: the subway card takes more of the column (bus keeps
+   enough for two stops) and its rows are packed tighter. */
+#rightcol.subway-tall { grid-template-rows: 1.45fr 1fr; }
+.card.dense h2 { margin-bottom: 2px; }
+.card.dense .stname { font-size: 14px; margin: 3px 0 0; }
+.card.dense .crow { padding: 1px 0; font-size: 15px; gap: 5px; }
+.card.dense .clabel { width: 76px; font-size: 13px; }
+.card.dense .badge.sm { width: 18px; height: 18px; font-size: 11px; }
+
+/* Section headings on the detail sheets (one per station / stop) */
+#sheet-body h1.sec { font-size: 26px; margin: 14px 0 8px; }
+#sheet-body h1.sec:first-child { margin-top: 0; }
+
+/* Home bus card with 3+ stops: one tight line per stop+route */
+.brow { display: flex; align-items: center; gap: 8px; padding: 3px 0; white-space: nowrap; }
+.brow .badge.bus { height: 22px; line-height: 22px; font-size: 13px; padding: 0 7px; flex: none; }
+.brow .dest { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 14px; }
+.brow .when { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.card.dense h2 + .brow { margin-top: 2px; }
+
+
+/* =====================================================================
+   PHONES / NARROW SCREENS (under 820px wide)
+   The wall display is a fixed 1024x600 canvas. On a phone that canvas
+   would be cut off, so here the page becomes a normal scrolling page:
+   one column, cards as tall as their content, details full-screen.
+   ===================================================================== */
+@media (max-width: 820px) {
+  html, body { height: auto; min-height: 100%; overflow: auto; cursor: auto; }
+  * { cursor: auto !important; }
+  body { -webkit-user-select: text; user-select: text; }
+
+  /* No night dimming on phones: you only look at it when you want to read it. */
+  body.night #app { filter: none; }
+
+  /* The app is as wide as the phone and as tall as its content. */
+  #app { width: 100%; height: auto; min-height: 100vh;
+         padding: env(safe-area-inset-top) env(safe-area-inset-right)
+                  env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+  /* Top bar: clock + date, the button on the right, the status note below. */
+  #topbar { height: auto; flex-wrap: wrap; padding: 12px 14px 8px; gap: 8px 12px; }
+  #clock { font-size: 34px; }
+  #date { font-size: 17px; }
+  #ready-btn { margin-left: auto; height: 40px; padding: 0 14px; font-size: 16px; }
+  #status { order: 3; flex-basis: 100%; margin: 0; text-align: left; font-size: 13px; }
+  #status:empty { display: none; }
+
+  /* One column, cards sized by their content. */
+  #home { display: flex; flex-direction: column; padding: 0 12px 16px; gap: 12px; }
+  #rightcol, #rightcol.subway-tall { display: flex; flex-direction: column; gap: 12px; }
+  .card { overflow: visible; min-height: auto; }
+  .card .more { margin-top: 6px; }
+
+  /* Weather: a bit smaller so it fits a narrow card. */
+  .w-temp { font-size: 72px; }
+  .w-icon { font-size: 50px; }
+  .w-hours { margin-top: 14px; }
+
+  /* Event titles may wrap instead of being cut off. */
+  .ev-title { white-space: normal; font-size: 21px; }
+  .ev-where { white-space: normal; }
+  .trip-banner { margin-top: 12px; }
+
+  /* Bus rows: let the destination use the free space. */
+  .arr .dest { max-width: none; flex: 1; }
+
+  /* Detail sheet: covers the whole screen and scrolls. */
+  #sheet { position: fixed; padding: calc(10px + env(safe-area-inset-top)) 14px 14px; }
+  #sheet-body h1 { font-size: 26px; }
+  .sub { font-size: 17px; }
+  .two-col { grid-template-columns: 1fr; }
+  .hour-grid { grid-template-columns: repeat(3, 1fr); }
+  .leg { font-size: 19px; }
+  .leg .time { font-size: 16px; }
+}

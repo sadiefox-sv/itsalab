@@ -1,0 +1,110 @@
+# =====================================================================
+# foxdash.yaml - your non-secret settings. Edit freely.
+# (Secrets - calendar links and the Bus Time key - go in .env instead.)
+# YAML basics: "key: value", indentation (2 spaces) shows nesting,
+# "- " starts a list item, "#" starts a comment.
+#
+# You can list SEVERAL calendars, subway stations and bus stops. The old
+# single-station / single-stop format still works too.
+# =====================================================================
+
+timezone: America/New_York
+
+# Where you leave from (used for weather and as the start of planned
+# routes). REPLACE with your real coordinates: right-click your building
+# in a map app and copy them.
+home:
+  name: Home
+  lat: 40.7580
+  lon: -73.9855
+
+# ---- Calendars -------------------------------------------------------
+# url_env is the NAME of the variable in .env that holds that calendar's
+# share link. The secret link itself never goes in this file.
+calendars:
+  - name: Personal
+    url_env: PROTON_ICS_URL
+    color: "#ff8a3d"           # bar colour on the screen (optional)
+  # - name: Work
+  #   url_env: PROTON_ICS_WORK
+  #   color: "#5aa9ff"
+
+# ---- Subway stations -------------------------------------------------
+# stop_id is the station code WITHOUT the N/S letter. Find it with:
+#     python3 tools/find_stops.py times
+# `lines` limits which trains are shown. `directions` says what N and S mean
+# at THAT station (N = toward Manhattan/the Bronx on most lines).
+subway:
+  stops:
+    - station_name: "Times Sq-42 St"
+      stop_id: "127"
+      lines: ["A", "C"]
+      directions: {N: "Manhattan", S: "Downtown"}
+    # A station with several sets of platforms has one stop id per set.
+    # Give them all the SAME station_name and the screen prints the name
+    # once with a row per platform set. Look the ids up with
+    # tools/find_stops.py. Direction labels are only labels: check which way
+    # the trains really go and swap N/S if they look backwards.
+    # - station_name: "34 St-Penn Station"
+    #   stop_id: "128"
+    #   lines: ["A", "C"]
+    #   directions: {N: "Manhattan", S: "Downtown"}
+    # - station_name: "34 St-Penn Station"
+    #   stop_id: "R17"
+    #   lines: ["J", "Z"]
+    #   directions: {N: "Jamaica Ctr", S: "Broad St"}
+    # - station_name: "34 St-Penn Station"
+    #   stop_id: "D17"
+    #   lines: ["L"]
+    #   directions: {N: "8 Av", S: "Canarsie"}
+
+# ---- Bus stops and routes --------------------------------------------
+# Find stop ids with tools/find_bus_stops.py. A stop can serve several
+# routes: list them all in `lines`. Add as many stops as you like.
+bus:
+  agency_prefix: "MTA NYCT"
+  stops:
+    - stop_name: "W 42 St / 7 Av"
+      stop_id: "MTA_400001"
+      lines: ["M7"]
+    # Buses stop on each side of the street separately, so list the stop for
+    # each direction you use (same name twice is fine; the detail screen
+    # prints the name once). With 3 or more stops the home screen switches to
+    # one compact line per route.
+    # - stop_name: "W 42 St / 7 Av"
+    #   stop_id: "MTA_400002"
+    #   lines: ["M7"]
+    # - stop_name: "W 34 St / 7 Av"
+    #   stop_id: "MTA_400003"
+    #   lines: ["M20"]
+
+# Dim the screen between these times.
+night:
+  start: "23:00"
+  end: "06:00"
+
+# ---- Named places (optional) -----------------------------------------
+# Events whose location or title contains one of a place's names/aliases use
+# these coordinates. Anything else is looked up by address only if you turn
+# on GEOCODER_URL in .env. Leave empty if you have no regular places.
+destinations: []
+#  - id: work
+#    name: "Work"
+#    aliases: ["office"]
+#    lat: 40.7128
+#    lon: -74.0060
+
+# ---- Fixed routes (optional, for named places only) ------------------
+# One transit ride each, used when OpenTripPlanner is off or down.
+fixed_routes: []
+#  - destination: work
+#    walk_to_min: 6
+#    walk_from_min: 5
+#    steps:
+#      - kind: subway
+#        line: C
+#        direction: N
+#        station: "Times Sq-42 St"     # optional: which of your stations
+#        board: "Times Sq-42 St"
+#        alight: "Chambers St"
+#        ride_min: 24

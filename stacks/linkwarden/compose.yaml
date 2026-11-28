@@ -1,0 +1,105 @@
+name: linkwarden
+
+services:
+  linkwarden-postgres:
+    container_name: linkwarden-postgres
+    image: postgres:16.6-alpine   # pin instead of relying on floating 16-alpine
+    environment:
+      - POSTGRES_USER=lwdbuser
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?missing POSTGRES_PASSWORD - start with infisical run}
+      - POSTGRES_DB=linkwarden
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - FOWNER
+      - SETUID
+      - SETGID
+      - DAC_OVERRIDE
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lwdbuser -d linkwarden"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - office-net
+
+  linkwarden-meilisearch:
+    container_name: linkwarden-meilisearch
+    image: getmeili/meilisearch:v1.12.8
+    environment:
+      - MEILI_MASTER_KEY=${MEILI_MASTER_KEY:?missing MEILI_MASTER_KEY - start with infisical run}
+      - MEILI_NO_ANALYTICS=true
+    volumes:
+      - ./meili_data:/meili_data
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:uid=1000,gid=1000,rw,nosuid,nodev
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - office-net
+
+  linkwarden:
+    container_name: linkwarden
+    image: ghcr.io/linkwarden/linkwarden:v2.15.0   # pin a real tag, not :latest
+    user: "1000:1000"
+    environment:
+      - TZ=Etc/UTC
+      - DATABASE_URL=postgresql://lwdbuser:${POSTGRES_PASSWORD:?missing POSTGRES_PASSWORD - start with infisical run}@linkwarden-postgres:5432/linkwarden
+      - MEILI_MASTER_KEY=${MEILI_MASTER_KEY:?missing MEILI_MASTER_KEY - start with infisical run}
+      - MEILI_HOST=http://linkwarden-meilisearch:7700
+      - NEXT_PUBLIC_AUTHELIA_ENABLED=true
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:?missing NEXTAUTH_SECRET - start with infisical run}
+      - NEXTAUTH_URL=${NEXTAUTH_URL:?missing NEXTAUTH_URL - start with infisical run}
+      - AUTHELIA_WELLKNOWN_URL=https://auth.example.com/.well-known/openid-configuration
+      - AUTHELIA_CLIENT_ID=${AUTHELIA_CLIENT_ID:?missing AUTHELIA_CLIENT_ID - start with infisical run}
+      - AUTHELIA_CLIENT_SECRET=${AUTHELIA_CLIENT_SECRET:?missing AUTHELIA_CLIENT_SECRET - start with infisical run}
+    volumes:
+      - ./data:/data/data
+      - ./storage:/data/storage
+    tmpfs:
+      - /home/node/.cache:uid=1000,gid=1000,rw,nosuid,nodev
+      - /home/node/.yarn:uid=1000,gid=1000,rw,noexec,nosuid,nodev
+      - /tmp:uid=1000,gid=1000,rw,noexec,nosuid,nodev
+      - /data/apps/web/.next/cache:uid=1000,gid=1000,rw,nosuid,nodev
+    depends_on:
+      linkwarden-postgres:
+        condition: service_healthy
+      linkwarden-meilisearch:
+        condition: service_started
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - office-net
+
+networks:
+  office-net:
+    driver: bridge
+    external: true

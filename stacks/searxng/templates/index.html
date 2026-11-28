@@ -1,0 +1,26 @@
+{% extends "simple/base.html" %}
+{% from 'simple/icons.html' import icon_big %}
+{% block content %}
+<div class="index">
+    <div class="title fox-title">
+      {# The "stage" holds the fox picture plus its tail, outfits and the boop button. #}
+      <div class="fox-stage" id="fox-stage">
+        {# Fluffy tail tucked behind the sticker; it wags when you hover. #}
+        <svg class="fox-tail" viewBox="0 0 100 125" aria-hidden="true">
+          <path class="outline" d="M12 112 C -5 80 10 40 45 28 C 65 20 85 24 92 14 C 98 40 85 85 55 108 C 40 118 25 120 12 112Z" fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>
+          <path d="M12 112 C -5 80 10 40 45 28 C 65 20 85 24 92 14 C 98 40 85 85 55 108 C 40 118 25 120 12 112Z" fill="#f4782a"/>
+          <path d="M92 14 C 85 24 65 20 45 28 C 56 42 78 40 95 33 C 97 26 96 20 92 14Z" fill="#fdf6dc"/>
+        </svg>
+        <img class="fox-logo" src="{{ url_for('static', filename='fox/mascot.png') }}" alt="fox mascot">
+        {# Outfits get inserted here by fox-home.js depending on the date. #}
+        <div class="fox-outfits" id="fox-outfits" aria-hidden="true"></div>
+        {# Invisible button sitting on the nose. Click = boop! #}
+        <button type="button" class="fox-nose" id="fox-nose" aria-label="boop the fox's nose" title="boop!"></button>
+        <div class="fox-hearts" id="fox-hearts" aria-hidden="true"></div>
+      </div>
+      <h1 class="fox-wordmark">FoXNG</h1>
+      <p class="fox-tagline">sniffing out the web for you 🐾</p>
+    </div>
+    {% include 'simple/simple_search.html' %}
+</div>
+{% endblock %}

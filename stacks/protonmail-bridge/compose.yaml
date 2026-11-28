@@ -1,0 +1,25 @@
+name: protonmail-bridge
+services:
+  protonmail-bridge:
+    image: shenxn/protonmail-bridge
+    container_name: protonmail-bridge
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./data:/root
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    environment:
+      - PUID=1000
+      - PGID=1000
+      # Set your timezone
+      - TZ=Etc/UTC
+      - PASS_PASSWORD=${PASS_PASSWORD} # password for the GPG key
+    cap_add:
+      - NET_ADMIN
+    entrypoint:
+      - /bin/bash
+      - -c
+      - "apt-get update -qq && apt-get install -y -qq libfido2-1 && chmod +x /protonmail/entrypoint.sh && exec /protonmail/entrypoint.sh"
+networks: {}

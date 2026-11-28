@@ -1,0 +1,23 @@
+name: navidrome
+services:
+  navidrome:
+    container_name: navidrome
+    image: deluan/navidrome:latest
+    user: 1000:1000 # should be owner of volumes
+    # ports:
+    # - "4533:4533"
+    environment:
+      - ND_CONFIGFILE:"/opt/legacy/media/music/navidrome/data/navidrome.toml"
+      - ND_LASTFM_APIKEY='${LASTFM_APIKEY}'
+      - ND_LASTFM_SECRET='${LASTFM_SECRET}'
+      - ND_AGENTS="lastfm"
+    volumes:
+      - ./data:/data
+      - /mnt/data/music:/music
+    restart: unless-stopped
+    networks:
+      - media-net
+networks:
+  media-net:
+    driver: bridge
+    external: true

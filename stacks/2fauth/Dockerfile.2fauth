@@ -1,0 +1,9 @@
+FROM 2fauth/2fauth:latest
+
+USER root
+
+RUN apk add --no-cache curl bash \
+ && wget -qO- 'https://artifacts-cli.infisical.com/setup.apk.sh' | sh \
+ && apk add --no-cache infisical \
+ && rm -rf /var/cache/apk/* \
+ && chmod +x /usr/local/bin/entrypoint.sh

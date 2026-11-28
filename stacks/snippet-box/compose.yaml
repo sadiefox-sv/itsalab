@@ -1,0 +1,22 @@
+name: snippet-box
+services:
+  snippet-box:
+    container_name: snippet-box
+    hostname: snippet-box
+    image: pawelmalak/snippet-box
+    volumes:
+      - ./data:/app/data
+    # ports:
+      # - 5000:5000
+    environment:
+      TZ: 'Etc/UTC'
+      PUID: '1000'
+      PGID: '1000'
+    restart: unless-stopped
+    networks:
+      - dev-net
+      
+networks:
+  dev-net:
+    driver: 'bridge'
+    external: 'true'

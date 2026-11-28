@@ -1,0 +1,231 @@
+/* ============================================================
+   budgetbrain — Aero Glass design system
+   ============================================================
+   Token summary:
+   Color   — deep Aurora backdrop (#0A1F3D → #123A6B), Aero glass
+             blue (#3E9EDB / #0F5FA6), specular highlight (white
+             at low opacity), income green (#6FC24C), overspend
+             red (#E1524B), amber for near-limit (#E0A73E).
+   Type    — "Segoe UI" native stack for authenticity, Inter as
+             a webfont fallback. Light weight for headers (the
+             Vista/7 hallmark), regular weight for data/body.
+   Layout  — hero balance panel, a grid of "gadget" cards below,
+             chat docked as a glass sidebar on the right — this
+             mirrors the real Windows Sidebar's dock behavior.
+   Signature — every card is a Windows Sidebar Gadget: rounded
+             glass panel, specular light-sweep across the top
+             third, inset glow border, floating drop shadow.
+   ============================================================ */
+
+:root {
+  /* Backdrop */
+  --bg-deep: #0a1f3d;
+  --bg-mid: #123a6b;
+  --bg-glow: #1e5799;
+
+  /* Glass */
+  --glass-fill: rgba(160, 205, 245, 0.14);
+  --glass-fill-strong: rgba(180, 215, 250, 0.22);
+  --glass-border: rgba(255, 255, 255, 0.35);
+  --glass-border-soft: rgba(255, 255, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.55);
+  --glass-shadow: rgba(3, 10, 25, 0.55);
+
+  /* Accent */
+  --aero-blue: #3e9edb;
+  --aero-blue-dark: #0f5fa6;
+  --aero-blue-bright: #7ec8f2;
+
+  /* Semantic */
+  --income-green: #6fc24c;
+  --overspend-red: #e1524b;
+  --amber-warn: #e0a73e;
+
+  /* Text */
+  --text-bright: #f3f9ff;
+  --text-soft: #b9d3ee;
+  --text-muted: #7f9bc0;
+
+  /* Type */
+  --font-ui: "Segoe UI", "Segoe UI Variable", "Cantarell", "Inter", -apple-system,
+    BlinkMacSystemFont, sans-serif;
+  --font-display: "Segoe UI Light", "Segoe UI", "Inter", sans-serif;
+
+  --radius-gadget: 14px;
+  --radius-inner: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  color: var(--text-bright);
+  background:
+    radial-gradient(1200px 800px at 15% -10%, var(--bg-glow) 0%, transparent 60%),
+    radial-gradient(1000px 700px at 110% 10%, #2a6fb0 0%, transparent 55%),
+    linear-gradient(160deg, var(--bg-deep) 0%, var(--bg-mid) 55%, #0a1f3d 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--glass-fill-strong);
+  border-radius: 10px;
+  border: 1px solid var(--glass-border-soft);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--aero-blue);
+}
+
+/* ---------- The Gadget: signature glass panel ---------- */
+.gadget {
+  position: relative;
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border-soft);
+  border-radius: var(--radius-gadget);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 18px 40px -12px var(--glass-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+}
+
+/* the specular sweep: a soft light band across the top third,
+   the single most recognizable Aero glass tell */
+.gadget::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 46%;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.08) 55%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  border-radius: var(--radius-gadget) var(--radius-gadget) 0 0;
+}
+
+.gadget-titlebar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--glass-border-soft);
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.02)
+  );
+}
+
+.gadget-title {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  color: var(--text-bright);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.gadget-body {
+  position: relative;
+  z-index: 1;
+  padding: 16px;
+}
+
+/* glossy pill button, the other classic Aero tell */
+.aero-btn {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-bright);
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.35) 0%,
+    var(--aero-blue) 45%,
+    var(--aero-blue-dark) 100%
+  );
+  box-shadow:
+    0 2px 6px rgba(3, 10, 25, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.05s ease;
+}
+.aero-btn:hover {
+  filter: brightness(1.08);
+}
+.aero-btn:active {
+  transform: translateY(1px);
+}
+.aero-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+  filter: none;
+}
+
+.aero-input {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text-bright);
+  background: rgba(6, 20, 40, 0.35);
+  border: 1px solid var(--glass-border-soft);
+  border-radius: var(--radius-inner);
+  padding: 9px 12px;
+  outline: none;
+}
+.aero-input::placeholder {
+  color: var(--text-muted);
+}
+.aero-input:focus {
+  border-color: var(--aero-blue);
+  box-shadow: 0 0 0 3px rgba(62, 158, 219, 0.25);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+.text-soft {
+  color: var(--text-soft);
+}
+
+/* focus visibility, kept even though it's a dark glass UI */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--aero-blue-bright);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

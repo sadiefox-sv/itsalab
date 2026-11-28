@@ -1,0 +1,15 @@
+{# FoXNG: 404 page with a confused fox. #}
+{% extends "simple/base.html" %}
+{% block content %}
+<div class="center fox-404">
+  <div class="fox-confused-wrap big">
+    <img class="fox-confused" src="{{ url_for('static', filename='fox/fox-icon.png') }}" alt="a confused fox">
+    <span class="fox-question">?</span>
+  </div>
+  <h1>The fox couldn't find that den</h1>
+  <p>That page doesn't exist (or it moved). 🐾</p>
+  {% autoescape false %}
+  <p>{{ _('Go to %(search_page)s.', search_page='<a href="{}">{}</a>'.format(url_for('index'), _('search page'))) }}</p>
+  {% endautoescape %}
+</div>
+{% endblock %}

@@ -1,0 +1,129 @@
+name: gitea
+
+services:
+
+  # ─── Infisical Agent (sidecar) ────────────────────────────────────────
+  gitea-infisical-agent:
+    container_name: gitea-infisical-agent
+    image: infisical/cli:latest        # TODO: pin to a digest once working
+    command: ["agent", "--config", "/agent-config.yaml"]
+    volumes:
+      - ./agent-config.yaml:/agent-config.yaml:ro
+      - ./gitea.env.tmpl:/templates/gitea.env.tmpl:ro
+      - gitea-infisical-secrets:/infisical-secrets
+    secrets:
+      - infisical_client_id
+      - infisical_client_secret
+    restart: unless-stopped
+    networks:
+      - dev-net
+    # ── hardening ──
+    read_only: true               # only reads creds, writes to the shared volume
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  # ─── Gitea (app, runs s6-overlay) ─────────────────────────────────────
+  gitea:
+    container_name: gitea
+    hostname: gitea
+    image: docker.gitea.com/gitea:1.26.0
+    depends_on:
+      - gitea-mysql
+      - gitea-infisical-agent      # wait for the sidecar to render secrets
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - GITEA__server__ROOT_URL=https://git.example.com/
+      - GITEA__database__DB_TYPE=mysql
+      - GITEA__database__HOST=gitea-mysql:3306
+      - GITEA__database__NAME=gitea
+      - GITEA__database__USER=gitea
+      # PASSWD read from a file the sidecar renders into the shared volume,
+      # via Gitea's native __FILE convention (read at runtime, inside container)
+      - GITEA__database__PASSWD__FILE=/infisical-secrets/db_passwd
+    restart: always
+    volumes:
+      - ./data:/data
+      - gitea-infisical-secrets:/infisical-secrets:ro   # read the rendered env
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - dev-net
+    # ── hardening ──
+    # NOTE: NO read_only — s6 + gitea write to many paths; would break boot.
+    # NOTE: NO cap_drop ALL here without testing — s6 + sshd may need caps.
+    #       Start conservative; tighten after confirming it boots (see runbook).
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN            # gitea/s6 manage file ownership for git data
+      - SETUID           # drop privileges to the git user
+      - SETGID
+      - DAC_OVERRIDE     # file access during setup
+      - FOWNER           # gitea adjusts perms on its data
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  # ─── MySQL ────────────────────────────────────────────────────────────
+  gitea-mysql:
+    container_name: gitea-mysql
+    hostname: gitea-mysql
+    image: docker.io/library/mysql:8
+    restart: always
+    environment:
+      - MYSQL_DATABASE=gitea
+      - MYSQL_USER=gitea
+      # passwords now from file-secrets (parse-time init):
+      - MYSQL_ROOT_PASSWORD_FILE=/run/secrets/root_pass
+      - MYSQL_PASSWORD_FILE=/run/secrets/mysql_pass
+    secrets:
+      - root_pass
+      - mysql_pass
+    volumes:
+      - ./mysql:/var/lib/mysql
+    networks:
+      - dev-net
+    # ── hardening ──
+    cap_drop:
+      - ALL
+    cap_add:               # the standard DB-init set (Quiz 6)
+      - CHOWN
+      - SETUID
+      - SETGID
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+secrets:
+  infisical_client_id:
+    file: ./secrets/infisical_client_id.txt
+  infisical_client_secret:
+    file: ./secrets/infisical_client_secret.txt
+  mysql_pass:
+    file: ./secrets/mysql_pass.txt
+  root_pass:
+    file: ./secrets/root_pass.txt
+
+volumes:
+  gitea-infisical-secrets:
+
+networks:
+  dev-net:
+    driver: 'bridge'
+    external: 'true'

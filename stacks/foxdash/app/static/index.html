@@ -1,0 +1,50 @@
+<!doctype html>
+<!--
+  index.html - the skeleton of the dashboard page.
+  Only STRUCTURE lives here. Look is in style.css, behaviour in app.js.
+  The page is designed for exactly one screen: 1024 x 600 pixels, touch.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- width=device-width makes a phone use its real screen width (the layout
+       adapts below 820px, see style.css). viewport-fit=cover lets it use the
+       whole screen on phones with a notch. Pinch-zoom is left enabled. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>foxdash</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- Top bar: clock/date on the left, "getting ready" button on the right -->
+    <header id="topbar">
+      <div id="clockbox">
+        <span id="clock">--:--</span>
+        <span id="date"></span>
+      </div>
+      <div id="status"></div>
+      <button id="ready-btn" type="button">🦊 Getting ready</button>
+    </header>
+
+    <!-- HOME: the idle screen. app.js fills these three columns. -->
+    <main id="home">
+      <button class="card" id="card-weather"  data-go="weather"  type="button"></button>
+      <button class="card" id="card-calendar" data-go="calendar" type="button"></button>
+      <div id="rightcol">
+        <button class="card" id="card-subway" data-go="subway" type="button"></button>
+        <button class="card" id="card-bus"    data-go="bus"    type="button"></button>
+      </div>
+    </main>
+
+    <!-- SHEET: a full-screen detail view that slides over the home screen.
+         The Back button is always in the same place for muscle memory. -->
+    <section id="sheet" hidden>
+      <button id="back-btn" type="button">← Back</button>
+      <div id="sheet-body"></div>
+    </section>
+
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

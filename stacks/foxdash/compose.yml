@@ -1,0 +1,83 @@
+name: foxdash
+# docker-compose.yml - runs foxdash (and optionally a trip planner and an
+# address geocoder).
+#
+#   docker compose up -d --build                                  # dashboard only
+#   docker compose --profile otp up -d --build                    # + trip planner
+#   docker compose --profile otp --profile geocoder up -d --build # + private address lookup
+#
+# Secrets and per-machine choices come from the .env file next to this one
+# (copy .env.example). HOST_PORT in .env picks the port you browse to.
+
+services:
+  foxdash:
+    build: .
+    container_name: foxdash
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    env_file: .env
+    ports:
+      # BIND_ADDR = which network interface listens (docker-host's LAN IP is best).
+      # HOST_PORT = the port on docker-host (the app itself always uses 8080 inside).
+      - "${BIND_ADDR:-0.0.0.0}:${HOST_PORT:-8080}:8080"
+    volumes:
+      # Your editable settings; ":ro" = the container can read, not change.
+      - ./config:/app/config:ro
+      # Remembers address lookups so each address is only looked up once.
+      - foxdash-data:/data
+    # Hardening: the container needs none of these powers.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp"]
+
+  otp:
+    image: opentripplanner/opentripplanner:2.7.0   # check Docker Hub for newer
+    container_name: foxdash-otp
+    mem_limit: 3g
+    memswap_limit: 3g
+    profiles: ["otp"]            # only starts with --profile otp
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: ["--load"]
+    environment:
+      # Java heap size (max memory OTP may use). The New York State map plus
+      # the MTA timetables builds in 4GB once cropped to NYC; raise if the log shows OutOfMemoryError.
+      JAVA_TOOL_OPTIONS: "-Xmx2g"
+    volumes:
+      - ./otp:/var/opentripplanner
+    # Not published to the LAN: only the foxdash container needs to talk to
+    # it, over the private compose network at http://otp:8080.
+    expose: ["8080"]
+
+  # OPTIONAL, UNTESTED: your own address lookup, so event addresses never leave
+  # your network. The first start downloads the New York State map and builds
+  # a database (an hour or more, and roughly 20GB of disk). Then set
+  # GEOCODER_URL=http://nominatim:8080 in .env.
+  # Check the image's README (mediagis/nominatim on GitHub) for the current
+  # database folder inside the container; it changes between versions.
+  nominatim:
+    image: mediagis/nominatim:4.5
+    container_name: foxdash-geocoder
+    profiles: ["geocoder"]
+    restart: unless-stopped
+    environment:
+      PBF_URL: https://download.geofabrik.de/north-america/us/new-york-latest.osm.pbf
+      # Internal database password; the container is not reachable from the LAN.
+      NOMINATIM_PASSWORD: ${NOMINATIM_PASSWORD:-change-me}
+    volumes:
+      - nominatim-data:/var/lib/postgresql/16/main
+    shm_size: 1g
+    expose: ["8080"]
+
+volumes:
+  foxdash-data:
+  nominatim-data:

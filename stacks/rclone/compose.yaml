@@ -1,0 +1,22 @@
+name: rclone
+
+services:
+  rclone:
+    image: rclone/rclone@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466
+    container_name: rclone
+    network_mode: host
+    restart: unless-stopped
+    command: rcd
+    environment:
+      - RCLONE_RC_ADDR=192.0.2.10:5572
+      - RCLONE_RC_USER=${RCLONE_RC_USER}
+      - RCLONE_RC_PASS=${RCLONE_RC_PASS}
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./config:/config/rclone
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

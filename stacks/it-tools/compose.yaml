@@ -1,0 +1,19 @@
+name: it-tools
+# https://github.com/corentinth/it-tools
+services:
+  it-tools:
+    container_name: it-tools
+    hostname: it-tools
+    image: sharevb/it-tools
+    user: 1000:1000
+    pull_policy: always
+    # ports: 
+      # - 8032:8080
+    restart: unless-stopped
+    networks:
+      - dev-net
+networks:
+  dev-net:
+    driver: 'bridge'
+    external: 'true'
+    

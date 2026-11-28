@@ -1,0 +1,371 @@
+name: arr-stack
+x-common: &common
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  init: true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-arr-healthcheck-template: &arr-hc
+  interval: 30s
+  timeout: 10s
+  start_period: 60s
+  retries: 3
+
+services:
+
+  byparr:
+    <<: *common
+    container_name: byparr
+    image: ghcr.io/thephaseless/byparr:latest
+    # ports:
+    # - "8191:8191"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      - PORT=8191
+      - UV_CACHE_DIR=/tmp/uv-cache
+      - LOG_LEVEL=info
+    volumes:
+      - ./byparr/config:/config
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8191 -o /dev/null || wget -q --spider http://localhost:8191 || python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:8191', timeout=5)\" || exit 1"]
+      <<: *arr-hc
+    mem_limit: 1g
+    cpus: 1.0
+    restart: unless-stopped
+    networks:
+      - media-net
+
+  flaresolverr:
+    container_name: flaresolverr
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    # Deliberately NOT using the *common cap_drop:ALL / no-new-privileges anchor here.
+    # flaresolverr runs headless Chromium (undetected-chromedriver) under the hood,
+    # and Chrome's own sandbox needs capabilities (and the ability to gain some
+    # via unshare/clone) that cap_drop:ALL + no-new-privileges strip out. Stripping
+    # them causes the browser to fail to launch, which looks like the container
+    # "failing" even though the process itself stays up.
+    # We still keep it isolated on its own bridge network with no published ports.
+    security_opt:
+      - seccomp=unconfined
+    init: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # ports:
+    # - "8192:8191"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - LOG_FILE=/config/flaresolverr.log
+      - LOG_HTML=${LOG_HTML:-false}
+      - CAPTCHA_SOLVER=${CAPTCHA_SOLVER:-none}
+      - TZ=Etc/UTC
+    shm_size: 1g
+    volumes:
+      - ./flaresolverr/config:/config
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8191/health', timeout=5)"]
+      <<: *arr-hc
+    mem_limit: 2g
+    cpus: 1.5
+    restart: unless-stopped
+    networks:
+      - media-net
+
+  prowlarr:
+    <<: *common
+    container_name: prowlarr
+    image: lscr.io/linuxserver/prowlarr:latest
+    # s6-overlay (this image's init system) must be PID 1 itself; Docker's
+    # own init wrapper conflicts with it ("can only run as pid 1"), so we
+    # override the *common default here.
+    init: false
+    # s6-applyuidgid (root -> PUID/PGID drop) needs these back; cap_drop:ALL
+    # from *common breaks the privilege-drop step itself before the app runs.
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+    depends_on:
+      byparr:
+        condition: service_healthy
+      flaresolverr:
+        condition: service_healthy
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      - WEBUI_PORTS=9696/tcp
+    volumes:
+      - ./prowlarr/config:/config
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9696/ping || exit 1"]
+      <<: *arr-hc
+    mem_limit: 1g
+    cpus: 1.0
+    restart: unless-stopped
+    networks:
+      - media-net
+
+  radarr:
+    <<: *common
+    container_name: radarr
+    image: ghcr.io/hotio/radarr:release
+    # s6-overlay must be PID 1; override the *common init default.
+    init: false
+    # s6-applyuidgid (root -> PUID/PGID drop) needs these back; cap_drop:ALL
+    # from *common breaks the privilege-drop step itself before the app runs.
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+    depends_on:
+      byparr:
+        condition: service_healthy
+      flaresolverr:
+        condition: service_healthy
+    # ports:
+    # - "7878:7878"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - UMASK=002
+      - TZ=Etc/UTC
+      - WEBUI_PORTS=7878/tcp
+    volumes:
+      - ./radarr/config:/config
+      - /mnt/nas/media/movies:/radarr
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:7878/ping || exit 1"]
+      <<: *arr-hc
+    mem_limit: 2g
+    cpus: 2.0
+    restart: unless-stopped
+    networks:
+      - media-net
+
+  sonarr:
+    <<: *common
+    container_name: sonarr
+    image: ghcr.io/hotio/sonarr:release
+    # s6-overlay must be PID 1; override the *common init default.
+    init: false
+    # s6-applyuidgid (root -> PUID/PGID drop) needs these back; cap_drop:ALL
+    # from *common breaks the privilege-drop step itself before the app runs.
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+    depends_on:
+      byparr:
+        condition: service_healthy
+      flaresolverr:
+        condition: service_healthy
+    # ports:
+    # - "8989:8989"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - UMASK=002
+      - TZ=Etc/UTC
+      - WEBUI_PORTS=8989/tcp
+    volumes:
+      - ./sonarr/config:/config
+      - /mnt/nas/media/shows:/sonarr
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8989/ping || exit 1"]
+      <<: *arr-hc
+    mem_limit: 2g
+    cpus: 2.0
+    restart: unless-stopped
+    networks:
+      - media-net
+
+  lidarr:
+    <<: *common
+    container_name: lidarr
+    image: ghcr.io/hotio/lidarr:release
+    # s6-overlay must be PID 1; override the *common init default.
+    init: false
+    # s6-applyuidgid (root -> PUID/PGID drop) needs these back; cap_drop:ALL
+    # from *common breaks the privilege-drop step itself before the app runs.
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+    depends_on:
+      byparr:
+        condition: service_healthy
+      flaresolverr:
+        condition: service_healthy
+    # ports:
+    # - "8686:8686"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - UMASK=002
+      - TZ=Etc/UTC
+      - WEBUI_PORTS=8686/tcp
+    volumes:
+      - ./lidarr/config:/config
+      - /mnt/data/music:/lidarr
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8686/ping || exit 1"]
+      <<: *arr-hc
+    mem_limit: 2g
+    cpus: 2.0
+    restart: unless-stopped
+    networks:
+      - media-net
+
+  readarr:
+    <<: *common
+    container_name: readarr
+    profiles: ["readarr"]
+    # Upstream Readarr was officially retired (metadata source went unusable,
+    # no maintainers left). pennydreadful/bookshelf is a maintained fork of
+    # the same codebase, pre-wired to a shared public metadata mirror
+    # (rreading-glasses / bookinfo.pro) so it works without a metadata
+    # service of our own. softcover = Goodreads-based, backward-compatible,
+    # no account/API key needed. hardcover tag exists if you want higher
+    # quality metadata later, but that requires a Hardcover account+key and
+    # isn't compatible with an existing softcover library.
+    image: ghcr.io/pennydreadful/bookshelf:softcover
+    # Built from the same codebase as radarr/sonarr/lidarr above, so it
+    # likely needs the same s6 + privilege-drop treatment -- unverified for
+    # this specific fork, check `docker logs readarr` after first start and
+    # adjust if it turns out not to need these.
+    init: false
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+    depends_on:
+      byparr:
+        condition: service_healthy
+      flaresolverr:
+        condition: service_healthy
+    # ports:
+    # - "8787:8787"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - UMASK=002
+      - TZ=Etc/UTC
+    volumes:
+      - ./readarr/config:/config
+      - /mnt/nas/books:/readarr
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8787/ping || exit 1"]
+      <<: *arr-hc
+    mem_limit: 2g
+    cpus: 2.0
+    restart: unless-stopped
+    networks:
+      - media-net
+
+  cleanuparr:
+    <<: *common
+    container_name: cleanuparr
+    image: ghcr.io/cleanuparr/cleanuparr:latest
+    # Entrypoint chowns /config to PUID/PGID at startup; cap_drop:ALL from
+    # *common blocks that chown outright.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETUID
+      - SETGID
+    depends_on:
+      radarr:
+        condition: service_healthy
+      sonarr:
+        condition: service_healthy
+      lidarr:
+        condition: service_healthy
+    # ports:
+    # - "11011:11011"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - PORT=11011
+      - BASE_PATH=/clean
+      - UMASK=002
+      - TZ=Etc/UTC
+    volumes:
+      - ./cleanuparr/config:/config
+      - /mnt/nas/media:/cleanuparr
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://cleanuparr:11011/clean/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    mem_limit: 512m
+    cpus: 0.5
+    restart: unless-stopped
+    networks:
+      - media-net
+
+  seerr:
+    <<: *common
+    container_name: seerr
+    image: ghcr.io/seerr-team/seerr:latest
+    # Defensive: same privilege-drop capabilities as the other PUID/PGID
+    # images in this stack, in case seerr's entrypoint also chowns /app/config
+    # at startup. Harmless if it turns out not to need them.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETUID
+      - SETGID
+    # ports:
+    # - "5055:5055"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      - LOG_LEVEL=info
+      - PORT=5055
+    volumes:
+      - ./seerr/config:/app/config
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:5055/api/v1/settings/public || exit 1"]
+      start_period: 20s
+      timeout: 3s
+      interval: 15s
+      retries: 3
+    mem_limit: 1g
+    cpus: 1.0
+    restart: unless-stopped
+    networks:
+      - media-net
+
+networks:
+  media-net:
+    driver: bridge
+    external: true

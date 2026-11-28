@@ -1,0 +1,127 @@
+name: billsplit
+
+# Start with ./up.sh (injects secrets from Infisical). A bare `docker compose up`
+# fails on purpose: every secret uses ${VAR:?}.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - FOWNER
+      - DAC_OVERRIDE
+      - SETUID
+      - SETGID
+    environment:
+      POSTGRES_USER: n8n
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing POSTGRES_PASSWORD - start with ./up.sh}
+      POSTGRES_DB: n8n
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U n8n"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+    networks:
+      - internal
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # No host port: NPM reaches n8n:5678 over office-net (n8n.example.com).
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: n8n
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:?missing POSTGRES_PASSWORD - start with ./up.sh}
+
+      # Public address, used for editor links and webhooks.
+      N8N_HOST: n8n.example.com
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: https
+      WEBHOOK_URL: https://n8n.example.com/
+
+      # Encrypts stored credentials. Must stay the same forever, or saved
+      # credentials become unreadable.
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?missing N8N_ENCRYPTION_KEY - start with ./up.sh}
+
+      GENERIC_TIMEZONE: Etc/UTC
+
+      # Workflow nodes (e.g. Code node) cannot read the container's env vars,
+      # so Infisical-injected secrets stay out of reach of workflows.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+
+      # No telemetry calls back to n8n.
+      N8N_DIAGNOSTICS_ENABLED: "false"
+
+      # Code nodes may use Node's crypto module (TOTP codes for the Con Edison
+      # auto-pay workflow). $env access stays blocked (see above).
+      NODE_FUNCTION_ALLOW_BUILTIN: "crypto"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5678/healthz >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging: *logging
+    networks:
+      - internal
+      - office-net
+
+  browserless:
+    image: ghcr.io/browserless/chromium:latest
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SYS_ADMIN
+    # No host port: only n8n reaches browserless:3000 over the internal network.
+    environment:
+      # Token so nothing else can use this browser instance.
+      TOKEN: ${BROWSERLESS_TOKEN:?missing BROWSERLESS_TOKEN - start with ./up.sh}
+      CONCURRENT: "2"
+      # Helps some sites treat this less like an obvious bot.
+      DEFAULT_STEALTH: "true"
+      # Session timeout 2 minutes (default 30s kills slow multi-step automations).
+      TIMEOUT: "120000"
+    shm_size: "2gb"
+    logging: *logging
+    networks:
+      - internal
+
+volumes:
+  # Same names as before (project billsplit), so the existing data is reused.
+  postgres_data:
+  n8n_data:
+
+networks:
+  internal:
+    driver: bridge
+  office-net:
+    external: true

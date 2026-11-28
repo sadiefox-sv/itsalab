@@ -1,0 +1,30 @@
+name: cf-tun-ddns
+
+# Cloudflare tunnel "ddns". Routes are configured in the Cloudflare dashboard
+# (token-based tunnel); the token is in .env.
+services:
+  cf-tun-ddns:
+    container_name: cf-tun-ddns
+    hostname: cf-tun-ddns
+    image: docker.io/cloudflare/cloudflared:2026.11.2
+    command: tunnel --no-autoupdate run
+    environment:
+      - TZ=Etc/UTC
+      - TUNNEL_TOKEN=${TOKEN:?set in .env}
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - util-net
+
+networks:
+  util-net:
+    external: true

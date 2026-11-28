@@ -1,0 +1,66 @@
+name: actual
+
+services:
+  actual_server:
+    image: docker.io/actualbudget/actual-server:latest
+    container_name: actual_server
+    # NPM reaches actual_server:5006 over office-net. The localhost-only port is for
+    # budgetbrain-api (host systemd service, ACTUAL_BASE_URL=http://localhost:5006).
+    ports:
+      - "127.0.0.1:5006:5006"
+    environment:
+      - ACTUAL_PORT=5006
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'node scripts/health-check.js']
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - office-net
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Read-only JSON API over the budget (accounts, transactions, budget summary).
+  # No login, so no host port: only containers on office-net can reach actual-bridge:8008.
+  actual-bridge:
+    build: ./actual-bridge
+    container_name: actual-bridge
+    restart: unless-stopped
+    environment:
+      - ACTUAL_SERVER_URL=http://actual_server:5006
+      - ACTUAL_PASSWORD=${ACTUAL_PASSWORD:?set ACTUAL_PASSWORD in .env}
+      - ACTUAL_SYNC_ID=${ACTUAL_SYNC_ID:?set ACTUAL_SYNC_ID in .env}
+    volumes:
+      - ./bridge-data:/data
+    depends_on:
+      actual_server:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:8008/health').then(r=>r.json()).then(j=>process.exit(j.ready?0:1)).catch(()=>process.exit(1))"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - office-net
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  office-net:
+    driver: bridge
+    external: true

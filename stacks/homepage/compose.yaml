@@ -1,0 +1,28 @@
+name: homepage
+# Homepage - Application Dashboard
+
+services:
+  homepage:
+    container_name: homepage
+    image: ghcr.io/gethomepage/homepage:latest
+    user: '1000:1000'
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    # ports:
+      # - "3636:3000"
+    environment:
+      TZ: Etc/UTC
+      HOMEPAGE_ALLOWED_HOSTS: den.example.com
+    volumes:
+      - ./config:/app/config
+      - ./images:/app/public/images
+      - ./logs:/app/config/logs
+      - ./icons:/app/public/icons
+      # - /var/run/docker.sock:/var/run/docker.sock # Local Proxy, comment this if Socket Proxy is enabled
+    networks:
+      - socket-proxy     # Socket Proxy network, uncomment this if Socket Proxy is enabled
+networks:
+  socket-proxy:
+    driver: bridge
+    external: true

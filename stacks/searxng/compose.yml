@@ -1,0 +1,91 @@
+name: searxng
+### cf-tun-searxng / gluetun-xng / searxng
+services:
+  
+  
+  cf-tun-searxng:
+    container_name: cf-tun-searxng
+    hostname: cf-tun-searxng
+    image: cloudflare/cloudflared:2026.6.1
+    command: tunnel --no-autoupdate run
+    env_file: .env
+    environment:
+      TZ: Etc/UTC # Change this to your timezone
+      TUNNEL_TOKEN: ${TOKEN}
+    restart: unless-stopped
+    networks:
+      - xng-net
+  
+  
+  gluetun-xng:
+    container_name: gluetun-xng
+    hostname: gluetun-xng
+    image: qmcgaw/gluetun:v3.40.0
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - 8001:8000
+      - 8080:8080/tcp # SearXNG
+    env_file:
+      - .env
+    volumes:
+      - ./gluetun:/gluetun
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      - VPN_SERVICE_PROVIDER=protonvpn
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_ADDRESSES=10.2.0.2/32
+      - FIREWALL_OUTBOUND_SUBNETS=172.21.0.0/24,192.0.2.0/24,10.2.0.1/32
+      - UPDATER_PERIOD=24h
+      - BLOCK_MALICIOUS=off
+      - BLOCK_SURVEILLANCE=off
+      - BLOCK_ADS=off
+    restart: unless-stopped
+    networks:
+      - xng-net
+  
+  
+  searxng:
+    container_name: searxng
+    network_mode: service:gluetun-xng
+    image: searxng/searxng:latest
+    depends_on:
+      - gluetun-xng
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    environment:
+      - SEARXNG_BASE_URL=https://${SEARXNG_HOSTNAME}/
+      - UWSGI_WORKERS=${SEARXNG_UWSGI_WORKERS:-4}
+      - UWSGI_THREADS=${SEARXNG_UWSGI_THREADS:-4}
+      - PUID=1000
+      - PGID=1000
+      - UWSGI_LOGTO=/var/log/searxng/uwsgi.log
+    volumes:
+      - ./data:/etc/searxng:rw
+      - ./logs:/var/log/searxng
+      - ./fox:/usr/local/searxng/searx/static/fox:ro
+      - ./templates/base.html:/usr/local/searxng/searx/templates/simple/base.html:ro
+      - ./templates/index.html:/usr/local/searxng/searx/templates/simple/index.html:ro
+      - ./templates/404.html:/usr/local/searxng/searx/templates/simple/404.html:ro
+      - ./templates/messages/no_results.html:/usr/local/searxng/searx/templates/simple/messages/no_results.html:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "1"
+    restart: unless-stopped
+
+
+networks:
+  xng-net:
+    driver: bridge
+    external: true

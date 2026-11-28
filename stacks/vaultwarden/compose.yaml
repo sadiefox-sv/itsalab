@@ -1,0 +1,34 @@
+name: vaultwarden
+
+# Vaultwarden (vault.example.com, LAN only via NPM on auth-net).
+# Data in ./data (db.sqlite3, rsa keys, attachments, config.json): never tracked.
+# TODO second pass: pin image, read_only, cap_drop (see old hardened draft in the
+# backup ~/vaultwarden-old-*.tgz, incl. the Infisical idea).
+
+services:
+  vaultwarden:
+    container_name: vaultwarden
+    image: docker.io/vaultwarden/server:latest
+    user: "1000:1000"
+    environment:
+      DOMAIN: https://vault.example.com
+      TZ: Etc/UTC
+      # Was open (anyone on the LAN could register). Existing accounts are unaffected;
+      # new users can still be invited from /admin.
+      SIGNUPS_ALLOWED: "false"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - auth-net
+
+networks:
+  auth-net:
+    external: true

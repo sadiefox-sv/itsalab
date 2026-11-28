@@ -1,0 +1,113 @@
+name: os-ticket
+
+# osTicket helpdesk (ticket.example.com). Built locally from ./Dockerfile.
+# Secrets: .env (mode 600). osTicket's own config (DB password, salt) lives in
+# ./config/ost-config.php, which is never tracked.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app: &app
+  build: .
+  image: os-ticket-app:1.18.4
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging: *logging
+  environment:
+    - TZ=Etc/UTC
+  volumes:
+    - ./config/ost-config.php:/var/www/html/include/ost-config.php
+  depends_on:
+    osticket-mariadb:
+      condition: service_healthy
+
+services:
+  osticket-app:
+    <<: *app
+    container_name: osticket-app
+    # No host port: NPM reaches osticket-app:80 over office-net.
+    networks:
+      - office-net
+      - osticket-internal
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # osTicket's scheduled tasks (email fetch, overdue tickets, cleanup) every 5 minutes.
+  osticket-cron:
+    <<: *app
+    container_name: osticket-cron
+    user: www-data
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while :; do
+          if grep -q "define('OSTINSTALLED',TRUE)" /var/www/html/include/ost-config.php; then
+            php /var/www/html/api/cron.php
+          fi
+          sleep 300
+        done
+    networks:
+      - office-net
+      - osticket-internal
+
+  osticket-mariadb:
+    image: docker.io/mariadb:11.4
+    container_name: osticket-mariadb
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    environment:
+      - TZ=Etc/UTC
+      - MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD:?set in .env}
+      - MARIADB_DATABASE=osticket
+      - MARIADB_USER=osticket
+      - MARIADB_PASSWORD=${MARIADB_PASSWORD:?set in .env}
+    volumes:
+      - ./db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - osticket-internal
+
+  # Nightly dump at 00:00, kept 6 days, in ./dbbackup.
+  osticket-db-backup:
+    image: docker.io/tiredofit/db-backup:latest
+    container_name: osticket-db-backup
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      - TZ=Etc/UTC
+      - DB_HOST=osticket-mariadb
+      - DB_TYPE=mariadb
+      - DB_NAME=osticket
+      - DB_USER=osticket
+      - DB_PASS=${MARIADB_PASSWORD:?set in .env}
+      - DB_DUMP_FREQ=1440
+      - DB_DUMP_BEGIN=0000
+      - DB_CLEANUP_TIME=8640
+    volumes:
+      - ./dbbackup:/backup
+    depends_on:
+      osticket-mariadb:
+        condition: service_healthy
+    networks:
+      - osticket-internal
+
+networks:
+  # Database and backups only; no internet, not reachable from other stacks.
+  osticket-internal:
+    internal: true
+  office-net:
+    external: true

@@ -1,0 +1,8 @@
+# Python packages the dashboard backend needs.
+# (Pinned loosely on purpose: pip picks current compatible versions.)
+starlette          # tiny web framework: serves the JSON API and the web page
+uvicorn            # the server program that runs the starlette app
+requests           # simple HTTP client for talking to weather / MTA / Proton
+python-dateutil    # understands calendar repeat rules (RRULE), e.g. "every Tuesday"
+PyYAML             # reads config/foxdash.yaml
+gtfs-realtime-bindings   # decodes the MTA's train feeds (protobuf format)

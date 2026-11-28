@@ -1,0 +1,120 @@
+name: notif
+
+# Notifications: ntfy (ntfy.example.com), gotify (gotify.example.com), loggifly
+# (log watcher -> ntfy), a read-only Docker socket proxy for loggifly, and the
+# Cloudflare tunnel "notif". Tunnel token in .env.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  cf-tun-notif:
+    container_name: cf-tun-notif
+    hostname: cf-tun-notif
+    image: docker.io/cloudflare/cloudflared:2026.11.2
+    command: tunnel --no-autoupdate run
+    environment:
+      - TZ=Etc/UTC
+      - TUNNEL_TOKEN=${TOKEN:?set in .env}
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    networks:
+      - notif-net
+
+  ntfy:
+    container_name: ntfy
+    hostname: ntfy
+    image: docker.io/binwiederhier/ntfy:latest
+    user: "1000:1000"
+    command: serve
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - TZ=Etc/UTC
+    volumes:
+      - ./ntfy/config:/etc/ntfy
+      - ./ntfy/db:/var/lib/ntfy
+      - ./ntfy/cache:/var/cache/ntfy
+      - ./ntfy/cache:/tmp          # attachment-cache-dir in server.yml
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 http://localhost:80/v1/health -O - | grep -Eq '\"healthy\"\\s*:\\s*true'"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+    logging: *logging
+    networks:
+      - notif-net
+
+  # Runs on its built-in defaults (no config file); data in ./gotify/data.
+  gotify:
+    container_name: gotify
+    hostname: gotify
+    image: docker.io/gotify/server:latest
+    environment:
+      - TZ=Etc/UTC
+    volumes:
+      - ./gotify/data:/app/data
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    logging: *logging
+    networks:
+      - notif-net
+
+  loggifly:
+    container_name: loggifly
+    hostname: loggifly
+    image: ghcr.io/clemcer/loggifly:v1
+    user: "1000:1000"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      - notif-socket-proxy
+    environment:
+      - TZ=Etc/UTC
+      - DOCKER_HOST=tcp://notif-socket-proxy:2375
+    volumes:
+      - ./loggifly/config:/config   # config.yaml (holds the ntfy login; never tracked)
+    restart: unless-stopped
+    logging: *logging
+    networks:
+      - notif-net        # to reach ntfy.example.com
+      - notif-socket     # to reach the socket proxy
+
+  # Read-only Docker API (container list, logs, events) for loggifly only.
+  notif-socket-proxy:
+    container_name: notif-socket-proxy
+    hostname: notif-socket-proxy
+    image: docker.io/tecnativa/docker-socket-proxy:latest
+    environment:
+      - CONTAINERS=1
+      - EVENTS=1
+      - POST=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    logging: *logging
+    networks:
+      - notif-socket
+
+networks:
+  notif-net:
+    external: true
+  # Private link between loggifly and the socket proxy; nothing else can reach the proxy.
+  notif-socket:
+    internal: true

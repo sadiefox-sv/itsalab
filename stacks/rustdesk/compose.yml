@@ -1,0 +1,69 @@
+name: rustdesk
+
+x-common: &common
+  image: rustdesk/rustdesk-server:1.1.16
+  networks:
+    - rustdesk-net
+  user: "${PUID}:${PGID}"
+  working_dir: /root
+  volumes:
+    - ./data:/root
+  restart: unless-stopped
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  read_only: true
+  mem_limit: 256m
+  pids_limit: 100
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  hbbs:
+    <<: *common
+    container_name: hbbs
+    command: hbbs -r ${RUSTDESK_HOST}:21117 -k _
+    depends_on:
+      - hbbr
+
+  hbbr:
+    <<: *common
+    container_name: hbbr
+    command: hbbr -k _
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.2
+    container_name: cf-tun-rustdesk
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    networks:
+      - rustdesk-net
+      - rustdesk-egress
+    depends_on:
+      - hbbs
+      - hbbr
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: 512m
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  rustdesk-net:
+    name: rustdesk-net
+    internal: true
+  rustdesk-egress:
+    name: rustdesk-egress

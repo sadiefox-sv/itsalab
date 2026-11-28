@@ -1,0 +1,16 @@
+name: apc-upsd
+services:
+  apcupsd:
+    image: gersilex/apcupsd:latest
+    container_name: apcupsd
+    volumes:
+      - ./tmp/apcupsd-docker:/tmp/apcupsd-docker
+      - ./apcupsd.conf:/etc/apcupsd/apcupsd.conf
+      - ./doshutdown:/etc/apcupsd/doshutdown
+    restart: unless-stopped
+    networks:
+      - util-net
+networks:
+  util-net:
+    driver: bridge
+    external: true

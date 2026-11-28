@@ -1,0 +1,27 @@
+
+name: jellyfin
+services:
+  jellyfin:
+    container_name: jellyfin
+    image: jellyfin/jellyfin
+    restart: unless-stopped
+    user: 1000:1000 # Optional - specify the uid and gid you would like Jellyfin to use instead of root
+    ports:
+      - "192.0.2.10:8096:8096"
+      # - 7359:7359/udp
+    environment:
+      - JELLYFIN_PublishedServerUrl=https://jelly.example.com
+    volumes:
+      - ./config:/config
+      - ./cache:/cache
+      - /mnt/nas/media/shows:/media/shows
+      - /mnt/nas/media/movies:/media/movies
+      - /mnt/nas/media/anime_shows:/media/anime_shows
+    read_only: true
+    networks:
+      - media-net
+
+networks:
+  media-net:
+    driver: bridge
+    external: true

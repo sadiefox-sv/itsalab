@@ -1,0 +1,9 @@
+[Unit]
+Description=Trigger budgetbrain weekly digest
+After=budgetbrain-api.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/stacks/budgetbrain-api/.env
+# Use curl instead of a script since it's a single authenticated POST
+ExecStart=/usr/bin/curl -sf -X POST http://127.0.0.1:8420/digest -H "X-API-Key: ${API_SHARED_SECRET}"

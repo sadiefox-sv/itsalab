@@ -1,0 +1,30 @@
+name: librespeed
+services:
+  librespeed:
+    container_name: librespeed
+    image: ghcr.io/librespeed/speedtest:latest
+    restart: always
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: Etc/UTC
+      MODE: standalone
+      #TITLE: "LibreSpeed"
+      #TAGLINE: "No Flash, No Java, No Websockets, No Bullsh*t"
+      #TELEMETRY: "false"
+      #ENABLE_ID_OBFUSCATION: "false"
+      #REDACT_IP_ADDRESSES: "false"
+      #PASSWORD:
+      #GDPR_EMAIL: "privacy@example.com"
+      #DISABLE_IPINFO: "false"
+      #IPINFO_APIKEY: "your api key"
+      #DISTANCE: "km"
+      #WEBPORT: 8080
+    #ports:
+      #- "80:8080" # webport mapping (host:container)
+    networks:
+      - util-net
+networks:
+  util-net:
+    driver: bridge
+    external: true

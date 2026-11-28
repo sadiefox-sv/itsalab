@@ -1,0 +1,51 @@
+name: owntracks
+
+# OwnTracks recorder (otr.example.com, LAN only via NPM) and mosquitto.
+# The recorder takes locations over HTTP (/pub); MQTT is off (OTR_PORT=0), so
+# mosquitto is currently unused by it.
+# TODO second pass: harden; recorder has no login; 1883 open on all interfaces.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  owntracks:
+    container_name: owntracks
+    hostname: owntracks
+    image: docker.io/owntracks/recorder:1.0.0
+    environment:
+      - TZ=Etc/UTC
+      - OTR_USER=user
+      - OTR_PASS=${OTR_PASS:?set in .env}
+      - OTR_PORT=0
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./owntracks/config:/config
+      - ./owntracks/store:/store
+    restart: unless-stopped
+    logging: *logging
+    networks:
+      - gps-net
+
+  mosquitto:
+    container_name: mosquitto
+    hostname: mosquitto
+    image: docker.io/library/eclipse-mosquitto:latest
+    user: "1000:1000"
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/conf:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/logs:/mosquitto/logs
+    restart: unless-stopped
+    logging: *logging
+    networks:
+      - gps-net
+
+networks:
+  gps-net:
+    external: true

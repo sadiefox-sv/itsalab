@@ -1,0 +1,75 @@
+name: immich
+
+# Immich (immich.example.com). Photo library and database live on the data disk
+# (UPLOAD_LOCATION, DB_DATA_LOCATION in .env). Upgrade: change the version tag on
+# BOTH immich images below after reading the release notes.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-hardening: &hardening
+  user: "1000:1000"
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging: *logging
+  networks:
+    - immich-net
+
+services:
+  # Service names `redis` and `database` are Immich's default hostnames: keep them.
+  redis:
+    <<: *hardening
+    container_name: immich-redis
+    image: docker.io/valkey/valkey:8-bookworm@sha256:fea8b3e67b15729d4bb70589eb03367bab9ad1ee89c876f54327fc7c6e618571
+    healthcheck:
+      test: redis-cli ping || exit 1
+    volumes:
+      - ./redis/data:/data
+
+  database:
+    <<: *hardening
+    container_name: immich-postgres
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:8d292bdb796aa58bbbaa47fe971c8516f6f57d6a47e7172e62754feb6ed4e7b0
+    environment:
+      - POSTGRES_PASSWORD=${DB_PASSWORD:?set in .env}
+      - POSTGRES_USER=${DB_USERNAME:?set in .env}
+      - POSTGRES_DB=${DB_DATABASE_NAME:?set in .env}
+      - POSTGRES_INITDB_ARGS=--data-checksums
+      - DB_STORAGE_TYPE=HDD
+    volumes:
+      - ${DB_DATA_LOCATION:?set in .env}:/var/lib/postgresql/data
+    shm_size: 128mb
+
+  immich:
+    <<: *hardening
+    container_name: immich-app
+    image: ghcr.io/immich-app/immich-server:v3.4.2
+    depends_on:
+      - redis
+      - database
+    # No host port: NPM reaches immich-app:2283 over immich-net (immich.example.com).
+    environment:
+      - TZ=${TZ:-Etc/UTC}
+      - DB_PASSWORD=${DB_PASSWORD:?set in .env}
+      - DB_USERNAME=${DB_USERNAME:?set in .env}
+      - DB_DATABASE_NAME=${DB_DATABASE_NAME:?set in .env}
+    volumes:
+      - ${UPLOAD_LOCATION:?set in .env}:/data
+      - /etc/localtime:/etc/localtime:ro
+
+  immich-machine-learning:
+    <<: *hardening
+    container_name: immich-machine-learning
+    image: ghcr.io/immich-app/immich-machine-learning:v3.4.2
+    environment:
+      - TZ=${TZ:-Etc/UTC}
+    volumes:
+      - ./ml/cache:/cache
+
+networks:
+  immich-net:
+    external: true

@@ -1,0 +1,27 @@
+name: addrwatch
+
+services:
+  addrwatch:
+    container_name: addrwatch
+    restart: unless-stopped
+    build: .          # <-- build from local Dockerfile
+    image: addrwatch:local
+    network_mode: host
+    command: ["-q", "-r", "300", "-u", "addrwatch", "-o", "/logs/addrwatch.log", "ens18", "ens18.40"]
+    cap_add:
+      - NET_RAW       # needed for pcap/packet capture
+      - NET_ADMIN
+      - SETUID
+      - SETGID
+    cap_drop:
+      - ALL
+    volumes:
+      - ./data:/data
+      - ./logs:/logs
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

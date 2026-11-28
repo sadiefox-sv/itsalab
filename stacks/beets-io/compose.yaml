@@ -1,0 +1,22 @@
+name: beets-io
+services:
+  beets.io:
+    container_name: beets.io
+    image: lscr.io/linuxserver/beets:latest
+    # ports:
+      # - 8337:8337
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+    volumes:
+      - ./config:/config
+      - /mnt/data/music:/music
+      - /mnt/data/music/downloads:/downloads
+    restart: unless-stopped
+    networks:
+      - media-net
+networks:
+  media-net:
+    driver: bridge
+    external: true

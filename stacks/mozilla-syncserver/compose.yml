@@ -1,0 +1,62 @@
+name: mozilla-syncserver
+
+services:
+  syncserver:
+    container_name: mozilla-syncserver
+    image: ghcr.io/mozilla-services/syncstorage-rs/syncserver-postgres:${SYNCSERVER_VERSION:-latest}
+    platform: linux/amd64
+    user: 1000:1000
+    # ports:
+      # - "8666:8000"
+    env_file: .env
+    environment:
+      SYNC_HOST: "0.0.0.0"
+      SYNC_PORT: "8666"
+      SYNC_MASTER_SECRET: "${SYNC_MASTER_SECRET}"
+      SYNC_SYNCSTORAGE__DATABASE_URL: "postgresql://${SYNC_USER}:${SYNC_PASS}@postgres:5432/syncserver"
+      SYNC_TOKENSERVER__DATABASE_URL: "postgres://${SYNC_USER}:${SYNC_PASS}@postgres:5432/syncserver"
+      SYNC_TOKENSERVER__ENABLED: "true"
+      SYNC_TOKENSERVER__RUN_MIGRATIONS: "true"
+      SYNC_TOKENSERVER__FXA_EMAIL_DOMAIN: "api.accounts.firefox.com"
+      SYNC_TOKENSERVER__FXA_OAUTH_SERVER_URL: "https://oauth.accounts.firefox.com"
+      SYNC_HUMAN_LOGS: "${SYNC_HUMAN_LOGS:-false}"
+      RUST_LOG: "${RUST_LOG:-info}"
+      SYNC_TOKENSERVER__INIT_NODE_URL: "${SYNC_TOKENSERVER__INIT_NODE_URL:-http://192.0.2.10:8666}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8666/__heartbeat__"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - util-net
+
+  postgres:
+    image: postgres:18
+    container_name: mozilla-syncserver-postgres
+    user: 1000:1000
+    env_file: .env
+    environment:
+      POSTGRES_USER: '${SYNC_USER}'
+      POSTGRES_PASSWORD: '${SYNC_PASS}'
+      POSTGRES_DB: syncserver
+    volumes:
+      - ./postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sync -d syncserver"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - util-net
+
+networks:
+  util-net:
+    driver: 'bridge'
+    external: 'true'

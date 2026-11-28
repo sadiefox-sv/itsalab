@@ -1,0 +1,74 @@
+name: gluetun-slskd
+
+# slskd (Soulseek, slsk.example.com) runs INSIDE gluetun's network, so all its
+# traffic leaves through ProtonVPN, and it cannot reach the internet if the VPN
+# is down. NPM reaches the slskd web UI at slskd:5030 (network alias on gluetun).
+# Secrets in .env. TODO second pass: harden; control server 8000 on all interfaces.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  gluetun:
+    container_name: gluetun
+    image: docker.io/qmcgaw/gluetun:latest
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - "8000:8000"          # gluetun control server (API key required)
+    environment:
+      - TZ=Etc/UTC
+      - VPN_SERVICE_PROVIDER=protonvpn
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY:?set in .env}
+      - WIREGUARD_ADDRESSES=10.2.0.2/32
+      # Port forwarding is OFF: the current Proton WireGuard key was generated without
+      # NAT-PMP (gluetun: "getting external IPv4 address: executing remote procedure call").
+      # To enable: new Proton WireGuard config with NAT-PMP on, then set this to on and
+      # integrations.vpn.port_forwarding: true in slskd-data/slskd.yml.
+      - VPN_PORT_FORWARDING=off
+      - PORT_FORWARD_ONLY=on     # P2P-capable Proton servers only (needed for Soulseek)
+      # Let NPM (media-net) and the LAN reach slskd's web UI through gluetun's firewall.
+      - FIREWALL_INPUT_PORTS=5030
+      - FIREWALL_OUTBOUND_SUBNETS=172.20.0.0/24,192.0.2.0/24
+      - HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE={"auth":"apikey","apikey":"${GLUETUN_API_KEY:?set in .env}"}
+    volumes:
+      - ./gluetun:/gluetun
+    restart: always
+    logging: *logging
+    networks:
+      media-net:
+        aliases:
+          - slskd            # NPM's existing forward host for slsk.example.com
+
+  slskd:
+    container_name: slskd
+    image: docker.io/slskd/slskd:latest
+    user: "1000:1000"
+    network_mode: service:gluetun
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    environment:
+      - TZ=Etc/UTC
+      - SLSKD_SLSK_USERNAME=${SLSK_USERNAME:?set in .env}
+      - SLSKD_SLSK_PASSWORD=${SLSK_PASSWORD:?set in .env}
+      - SLSKD_API_KEY=${SLSKD_API_KEY:?set in .env}
+      - SLSKD_REMOTE_CONFIGURATION=true
+      # VPN integration (enabled, port forwarding, gluetun URL http://localhost:8000)
+      # is set in slskd-data/slskd.yml, which overrides env vars; only the key is here.
+      - SLSKD_VPN_GLUETUN_API_KEY=${GLUETUN_API_KEY:?set in .env}
+    volumes:
+      - ./slskd-data:/app
+      - /mnt/data/music/downloads:/app/downloads
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  media-net:
+    external: true

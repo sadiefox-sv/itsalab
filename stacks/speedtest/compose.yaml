@@ -1,0 +1,26 @@
+name: speedtest
+services:
+  speedtest:
+    container_name: speedtest
+    image: lscr.io/linuxserver/speedtest-tracker:latest
+    restart: unless-stopped
+    # ports:
+    #   - 8086:80
+    #   - 8453:443
+    env_file: .env
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: Etc/UTC
+      APP_KEY: ${APP_KEY} # Required
+      APP_URL: speed.example.com # Required
+      DB_CONNECTION: sqlite
+    volumes:
+      - ./data:/config
+      - ./keys:/config/keys
+    networks:
+      - util-net
+networks:
+  util-net:
+    driver: bridge
+    external: true

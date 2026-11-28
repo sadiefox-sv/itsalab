@@ -1,0 +1,29 @@
+{# FoXNG: friendly "no results" box with a confused fox. #}
+<div class="dialog-error-block fox-nodens" role="alert">
+  <div class="fox-confused-wrap">
+    <img class="fox-confused" src="{{ url_for('static', filename='fox/fox-icon.png') }}" alt="a confused fox">
+    <span class="fox-question">?</span>
+  </div>
+  <div class="fox-nodens-text">
+    {%- if pageno == 1 -%}
+      <p><strong>Nothing in the den... try sniffing a different query 🐾</strong></p>
+    {%- else -%}
+      <p><strong>The trail ends here — no more results 🐾</strong></p>
+    {%- endif -%}
+    {%- if unresponsive_engines -%}
+      <p>The fox couldn't reach some dens (they were too slow or said no):
+        {% for engine_name, error_type in unresponsive_engines -%}
+          <span class="fox-den">{{ engine_name }}</span>{{ ", " if not loop.last }}
+        {%- endfor %}. A refresh sometimes wakes them up.</p>
+    {%- endif -%}
+    <ul>
+      {%- if pageno == 1 -%}
+        <li>Refresh the page, or try other words 🐾</li>
+        <li>Pick another tab above (General, Security, Science…)</li>
+        <li>Change which engines are on in <a href="{{ url_for('preferences') }}">preferences</a></li>
+      {%- else -%}
+        <li>Search for something new, or use the previous-page button.</li>
+      {%- endif -%}
+    </ul>
+  </div>
+</div>

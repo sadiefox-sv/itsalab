@@ -1,0 +1,120 @@
+name: 2fauth
+
+# 2FAuth (2fa.example.com). Secrets come from Infisical at start (machine identity in
+# ./secrets/infisical_client_*.txt) and from ./secrets/db_*.txt; ./secrets and .env are never tracked.
+# Needs Infisical running to start. TODO second pass: harden.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  2fauth:
+    container_name: 2fauth
+    logging: *logging
+    build:
+      context: .
+      dockerfile: Dockerfile.2fauth
+    user: 1000:1000
+    depends_on:
+      2fauth-db:
+        condition: service_healthy
+    restart: always
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        CID="$$(cat /run/secrets/infisical_client_id)"
+        CSECRET="$$(cat /run/secrets/infisical_client_secret)"
+        export INFISICAL_TOKEN="$$(infisical login \
+          --method=universal-auth \
+          --client-id="$$CID" \
+          --client-secret="$$CSECRET" \
+          --domain="http://infisical:8080" \
+          --plain --silent)"
+        exec infisical run \
+          --projectId=083b526b-4424-4c63-ab79-9d4181c64001 \
+          --env=prod \
+          --domain="http://infisical:8080" \
+          -- /bin/sh /usr/local/bin/entrypoint.sh
+    env_file:
+      - .env
+    environment:
+      - TZ=Etc/UTC
+      - PUID=1000
+      - PGID=1000
+    secrets:
+      - infisical_client_id
+      - infisical_client_secret
+    volumes:
+      - ./config:/2fauth
+      - ./storage:/var/www/html/storage
+    networks:
+      - auth-net
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  2fauth-db:
+    container_name: 2fauth-db
+    logging: *logging
+    image: mysql:8.0
+    # NO user: override — MySQL must handle its own uid switching at init
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: 2fauth
+      MYSQL_USER: 2fauth
+      MYSQL_PASSWORD_FILE: /run/secrets/db_password
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+    secrets:
+      - db_password
+      - db_root_password
+    volumes:
+      - 2fauth-mysql:/var/lib/mysql    # named volume, no permissions fight
+    networks:
+      - auth-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+secrets:
+  infisical_client_id:
+    file: ./secrets/infisical_client_id.txt
+  infisical_client_secret:
+    file: ./secrets/infisical_client_secret.txt
+  db_password:
+    file: ./secrets/db_password.txt
+  db_root_password:
+    file: ./secrets/db_root_password.txt
+
+volumes:
+  2fauth-mysql:
+    driver: local
+
+networks:
+  auth-net:
+    external: true

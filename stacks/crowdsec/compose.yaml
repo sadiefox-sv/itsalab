@@ -1,0 +1,31 @@
+name: crowdsec
+
+services:
+  crowdsec:
+    container_name: crowdsec
+    image: docker.io/crowdsecurity/crowdsec:latest
+    restart: unless-stopped
+    ports:
+      - '192.0.2.10:8089:8080'
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - COLLECTIONS=crowdsecurity/nginx-proxy-manager crowdsecurity/linux crowdsecurity/iptables crowdsecurity/apache2 crowdsecurity/sshd crowdsecurity/traefik LePresidente/authelia crowdsecurity/nginx crowdsecurity/base-http-scenarios
+    volumes:
+      - ./config:/etc/crowdsec
+      - ./data:/var/lib/crowdsec/data
+      # NPM's logs, read-only (acquis.yaml reads /var/log/npm/*_access.log and *_error.log)
+      - ../nginx-proxy-manager/data/logs:/var/log/npm:ro
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - socket-proxy
+
+networks:
+  socket-proxy:
+    external: true

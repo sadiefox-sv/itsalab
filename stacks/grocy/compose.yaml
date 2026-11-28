@@ -1,0 +1,20 @@
+name: grocy
+services:
+  grocy:
+    image: lscr.io/linuxserver/grocy:latest
+    container_name: grocy
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+    volumes:
+      - ./config:/config
+    # ports:
+      # - 9283:80
+    restart: unless-stopped
+    networks:
+      - office-net
+networks:
+  office-net:
+    driver: bridge
+    external: true

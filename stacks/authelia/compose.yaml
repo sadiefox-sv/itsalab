@@ -1,0 +1,75 @@
+name: authelia
+
+# Secrets are files in ./secrets (never in Git): jwt_secret, session_secret,
+# storage_encryption_key, oidc_hmac_secret, oidc_private_key.pem,
+# oidc_public_key.pem, redis_password. Authelia reads them through
+# X_AUTHELIA_CONFIG_FILTERS=template in ./config/configuration.yml.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  authelia:
+    image: authelia/authelia:4.39.20
+    container_name: authelia
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      TZ: 'Etc/UTC'
+      PUID: '1000'
+      PGID: '1000'
+      X_AUTHELIA_CONFIG_FILTERS: 'template'
+    volumes:
+      - ./config:/config
+      - ./secrets:/secrets:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - auth-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    healthcheck:
+      test: ["CMD", "/app/healthcheck.sh"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    container_name: authelia_redis
+    restart: unless-stopped
+    logging: *logging
+    command: >
+      sh -c 'redis-server --requirepass "$$(cat /secrets/redis_password)" --appendonly yes'
+    volumes:
+      - ./redis:/data
+      - ./secrets:/secrets:ro
+    expose:
+      - '6379'
+    environment:
+      TZ: 'Etc/UTC'
+    networks:
+      - auth-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "sh", "-c", "redis-cli -a \"$(cat /secrets/redis_password)\" ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+networks:
+  auth-net:
+    external: true

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 112">
+  <!-- ears: outer peach, inner pink -->
+  <path d="M10 8 L52 30 L22 66 Z" fill="#fab387" stroke="#11111b" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M118 8 L76 30 L106 66 Z" fill="#fab387" stroke="#11111b" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M17 22 L40 34 L25 52 Z" fill="#f5c2e7"/>
+  <path d="M111 22 L88 34 L103 52 Z" fill="#f5c2e7"/>
+  <!-- head -->
+  <path d="M64 100 C30 100 8 82 12 58 C16 36 38 28 64 28 C90 28 112 36 116 58 C120 82 98 100 64 100 Z" fill="#fab387" stroke="#11111b" stroke-width="4" stroke-linejoin="round"/>
+  <!-- cream cheeks / muzzle -->
+  <path d="M64 100 C44 100 16 90 14 66 C32 62 48 72 64 84 C80 72 96 62 114 66 C112 90 84 100 64 100 Z" fill="#f5e0dc"/>
+  <!-- eyes -->
+  <ellipse cx="44" cy="62" rx="6" ry="7.5" fill="#11111b"/>
+  <ellipse cx="84" cy="62" rx="6" ry="7.5" fill="#11111b"/>
+  <circle cx="46" cy="59" r="2.2" fill="#cdd6f4"/>
+  <circle cx="86" cy="59" r="2.2" fill="#cdd6f4"/>
+  <!-- blush -->
+  <ellipse cx="28" cy="76" rx="7" ry="4" fill="#f38ba8" opacity=".55"/>
+  <ellipse cx="100" cy="76" rx="7" ry="4" fill="#f38ba8" opacity=".55"/>
+  <!-- nose + little smile -->
+  <path d="M58 79 Q64 76 70 79 Q67 85 64 86 Q61 85 58 79 Z" fill="#11111b"/>
+  <path d="M64 86 Q64 92 57 92 M64 86 Q64 92 71 92" fill="none" stroke="#11111b" stroke-width="3" stroke-linecap="round"/>
+</svg>

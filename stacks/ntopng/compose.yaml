@@ -1,0 +1,45 @@
+name: ntopng
+
+services:
+  ntopng:
+    image: ntop/ntopng@sha256:39f38e1408332640a267a26af236c92e93d0dae3e794e38b057fe721891d1c37
+    container_name: ntopng
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      ntopng-redis:
+        condition: service_healthy
+    command: >-
+      --community -d /var/lib/ntopng -w 3000 -W 0
+      -i ens18 -i tailscale0 -i lo -i docker0
+      --redis 127.0.0.1:6379:${REDIS_PASSWORD}
+    environment:
+      - TZ=Etc/UTC
+    volumes:
+      - ./data:/var/lib/ntopng
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  ntopng-redis:
+    image: redis:8.10.3
+    container_name: ntopng-redis
+    network_mode: host
+    restart: unless-stopped
+    command: redis-server --appendonly yes --bind 127.0.0.1 --requirepass ${REDIS_PASSWORD}
+    environment:
+      - REDISCLI_AUTH=${REDIS_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - ./redis:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -1,0 +1,32 @@
+name: music-tagger
+services:
+  music-tagger:
+    image: ghcr.io/lux032/musicautotagger:latest
+    container_name: music-tagger
+    # ports:
+      # - "8686:8080"  # Web dashboard
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - UMASK=022
+      - TZ=Etc/UTC
+    volumes:
+      # monitored input directory
+      - /mnt/data/music/downloads:/music
+      # output directory for processed files
+      - /mnt/data/music:/app/tagged_music
+      # admin credentials data (persisted)
+      - ./data:/app/data
+      # config file (optional, auto-generated)
+      - ./config.properties:/app/config.properties
+      # logs (optional)
+      - ./logs:/app/logs
+      # cover cache (optional)
+      - ./cover_cache:/app/.cover_cache
+    restart: unless-stopped
+    networks:
+      - media-net
+networks:
+  media-net:
+    driver: bridge
+    external: true

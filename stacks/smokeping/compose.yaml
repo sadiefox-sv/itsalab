@@ -1,0 +1,34 @@
+---
+name: smokeping
+services:
+  smokeping:
+    image: linuxserver/smokeping:latest
+    # image: sistemasminorisa/smokeping:2.9.0
+    container_name: smokeping
+    hostname: smokeping #optional
+    cap_add:
+      - NET_RAW    # Required for ping
+      - NET_ADMIN  # Required for traceroute/network ops
+    # ports:
+      # - 80:80
+    env_file:
+      - .env
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      # - MASTER_URL=https://ping.example.com/ #optional
+      # - SHARED_SECRET=password #optional
+      # - CACHE_DIR=/tmp #optional
+    volumes:
+      - ./config:/config
+      - ./data:/data
+      - ./logs:/logs
+    restart: unless-stopped
+    networks:
+      - util-net
+
+networks:
+  util-net:
+    driver: bridge
+    external: true

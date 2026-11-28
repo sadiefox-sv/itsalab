@@ -1,0 +1,626 @@
+/* ==========================================================================
+   Fox search theme for SearXNG (simple theme) - Catppuccin Mocha
+   ========================================================================== */
+
+/* ---- 1. Palette + knobs ------------------------------------------------- */
+:root {
+  /* Catppuccin Mocha */
+  --ctp-rosewater: #f5e0dc;
+  --ctp-flamingo:  #f2cdcd;
+  --ctp-pink:      #f5c2e7;
+  --ctp-mauve:     #cba6f7;
+  --ctp-red:       #f38ba8;
+  --ctp-maroon:    #eba0ac;
+  --ctp-peach:     #fab387;
+  --ctp-yellow:    #f9e2af;
+  --ctp-green:     #a6e3a1;
+  --ctp-teal:      #94e2d5;
+  --ctp-sky:       #89dceb;
+  --ctp-sapphire:  #74c7ec;
+  --ctp-blue:      #89b4fa;
+  --ctp-lavender:  #b4befe;
+  --ctp-text:      #cdd6f4;
+  --ctp-subtext1:  #bac2de;
+  --ctp-subtext0:  #a6adc8;
+  --ctp-overlay2:  #9399b2;
+  --ctp-overlay1:  #7f849c;
+  --ctp-overlay0:  #6c7086;
+  --ctp-surface2:  #585b70;
+  --ctp-surface1:  #45475a;
+  --ctp-surface0:  #313244;
+  --ctp-base:      #1e1e2e;
+  --ctp-mantle:    #181825;
+  --ctp-crust:     #11111b;
+
+  /* Your knobs - change these and reload */
+  --fox-bg-image: url("bg.jpg");  /* your background picture */
+  --fox-bg-dim: 0.55;      /* 0 = picture at full brightness, 1 = black */
+  --fox-bg-blur: 0px;      /* blur the picture a little? try 4px */
+  --fox-card-alpha: 0.72;  /* how see-through the result cards are */
+  --fox-radius: 22px;      /* roundness of everything */
+  --fox-accent: var(--ctp-peach);  /* main fox colour */
+}
+
+/* ---- 2. Re-map SearXNG's own colour variables to Mocha ------------------
+   ":root:root:root" is a deliberately "loud" selector so it beats the stock
+   light/dark/auto/black rules no matter which style is picked in Preferences. */
+:root:root:root {
+  color-scheme: dark;
+  --color-base-font: var(--ctp-text);
+  --color-base-font-rgb: 205, 214, 244;
+  --color-base-background: var(--ctp-base);
+  --color-base-background-mobile: var(--ctp-base);
+  --color-url-font: var(--ctp-teal);
+  --color-url-visited-font: var(--ctp-mauve);
+
+  --color-header-background: rgb(24 24 37 / 0.78);
+  --color-header-border: var(--ctp-surface0);
+  --color-footer-background: transparent;
+  --color-footer-border: transparent;
+
+  --color-sidebar-border: var(--ctp-surface1);
+  --color-sidebar-font: var(--ctp-text);
+  --color-sidebar-background: rgb(30 30 46 / var(--fox-card-alpha));
+
+  --color-backtotop-font: var(--ctp-crust);
+  --color-backtotop-border: var(--fox-accent);
+  --color-backtotop-background: var(--fox-accent);
+
+  --color-btn-background: var(--fox-accent);
+  --color-btn-font: var(--ctp-crust);
+  --color-show-btn-background: var(--ctp-surface1);
+  --color-show-btn-font: var(--ctp-text);
+
+  --color-search-border: var(--ctp-surface1);
+  --color-search-shadow: 0 6px 28px rgb(17 17 27 / 0.55);
+  --color-search-background: rgb(30 30 46 / 0.88);
+  --color-search-font: var(--ctp-text);
+  --color-search-background-hover: var(--ctp-maroon);
+
+  --color-error: var(--ctp-red);
+  --color-error-background: rgb(243 139 168 / 0.15);
+  --color-warning: var(--ctp-yellow);
+  --color-warning-background: rgb(249 226 175 / 0.15);
+  --color-success: var(--ctp-green);
+  --color-success-background: rgb(166 227 161 / 0.15);
+
+  --color-categories-item-selected-font: var(--fox-accent);
+  --color-categories-item-border-selected: var(--fox-accent);
+
+  --color-autocomplete-font: var(--ctp-text);
+  --color-autocomplete-border: var(--ctp-surface1);
+  --color-autocomplete-shadow: 0 10px 30px rgb(17 17 27 / 0.6);
+  --color-autocomplete-background: var(--ctp-mantle);
+  --color-autocomplete-background-hover: var(--ctp-surface0);
+
+  --color-answer-font: var(--ctp-text);
+  --color-answer-background: rgb(30 30 46 / var(--fox-card-alpha));
+
+  --color-result-keyvalue-col-table: var(--ctp-mantle);
+  --color-result-keyvalue-odd: var(--ctp-mantle);
+  --color-result-keyvalue-even: var(--ctp-base);
+
+  --color-result-background: rgb(30 30 46 / var(--fox-card-alpha));
+  --color-result-border: var(--ctp-surface0);
+  --color-result-url-font: var(--ctp-green);
+  --color-result-vim-selected: rgb(250 179 135 / 0.16);
+  --color-result-vim-arrow: var(--fox-accent);
+  --color-result-description-highlight-font: var(--ctp-yellow);
+  --color-result-link-font: var(--ctp-lavender);
+  --color-result-link-font-highlight: var(--fox-accent);
+  --color-result-link-visited-font: var(--ctp-mauve);
+  --color-result-publishdate-font: var(--ctp-overlay1);
+  --color-result-engines-font: var(--ctp-overlay1);
+  --color-result-search-url-border: var(--ctp-surface1);
+  --color-result-search-url-font: var(--ctp-subtext0);
+
+  --color-result-image-span-font: var(--ctp-text);
+  --color-result-image-span-font-selected: var(--ctp-crust);
+  --color-result-image-background: var(--ctp-mantle);
+
+  --color-settings-tr-hover: var(--ctp-surface0);
+  --color-settings-engine-description-font: var(--ctp-subtext0);
+  --color-settings-table-group-background: rgb(205 214 244 / 0.06);
+
+  --color-result-detail-font: var(--ctp-text);
+  --color-result-detail-label-font: var(--ctp-subtext0);
+  --color-result-detail-background: var(--ctp-mantle);
+  --color-result-detail-hr: var(--ctp-surface1);
+  --color-result-detail-link: var(--ctp-sky);
+
+  --color-toolkit-badge-font: var(--ctp-crust);
+  --color-toolkit-badge-background: var(--ctp-lavender);
+  --color-toolkit-kbd-font: var(--ctp-text);
+  --color-toolkit-kbd-background: var(--ctp-surface0);
+  --color-toolkit-dialog-border: var(--ctp-surface1);
+  --color-toolkit-dialog-background: var(--ctp-mantle);
+  --color-toolkit-tabs-label-border: var(--ctp-surface1);
+  --color-toolkit-tabs-section-border: var(--ctp-surface1);
+  --color-toolkit-select-background: var(--ctp-surface0);
+  --color-toolkit-select-border: var(--ctp-surface1);
+  --color-toolkit-select-background-hover: var(--ctp-surface1);
+  --color-toolkit-input-text-font: var(--ctp-text);
+  --color-toolkit-checkbox-onoff-off-background: var(--ctp-surface0);
+  --color-toolkit-checkbox-onoff-on-background: var(--ctp-surface0);
+  --color-toolkit-checkbox-onoff-on-mark-background: var(--fox-accent);
+  --color-toolkit-checkbox-onoff-on-mark-color: var(--ctp-crust);
+  --color-toolkit-checkbox-onoff-off-mark-background: var(--ctp-overlay0);
+  --color-toolkit-checkbox-onoff-off-mark-color: var(--ctp-text);
+  --color-toolkit-checkbox-label-background: var(--ctp-surface0);
+  --color-toolkit-checkbox-label-border: var(--ctp-surface1);
+  --color-toolkit-checkbox-input-border: var(--fox-accent);
+  --color-toolkit-engine-tooltip-border: var(--ctp-surface1);
+  --color-toolkit-engine-tooltip-background: var(--ctp-mantle);
+  --color-toolkit-loader-border: rgb(205 214 244 / 0.2);
+  --color-toolkit-loader-borderleft: rgb(205 214 244 / 0);
+  --color-doc-code: var(--ctp-peach);
+  --color-doc-code-background: var(--ctp-mantle);
+
+  --color-bar-chart-primary: var(--ctp-sapphire);
+  --color-bar-chart-secondary: var(--ctp-peach);
+  --color-image-resolution-background: rgb(17 17 27 / 0.7);
+  --color-image-resolution-font: var(--ctp-text);
+  --color-loading-indicator: rgb(205 214 244 / 0.2);
+  --color-loading-indicator-gap: var(--ctp-base);
+  --color-line-number: var(--ctp-overlay1);
+  --color-favicon-background-color: var(--ctp-surface0);
+  --color-favicon-border-color: var(--ctp-surface1);
+}
+
+/* ---- 3. Background picture (fixed, dimmed, optionally blurred) ---------- */
+html:root { background: var(--ctp-crust); }
+
+body {
+  background: transparent;
+  min-height: 100vh;
+}
+
+/* The picture lives on a fixed layer behind everything */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -12px;                 /* a little bleed so blur edges don't show */
+  z-index: -2;
+  background-image:
+    linear-gradient(rgb(17 17 27 / var(--fox-bg-dim)), rgb(17 17 27 / var(--fox-bg-dim))),
+    var(--fox-bg-image),
+    radial-gradient(1200px 700px at 20% 10%, rgb(250 179 135 / 0.16), transparent 60%),
+    radial-gradient(900px 600px at 85% 90%, rgb(203 166 247 / 0.14), transparent 60%),
+    linear-gradient(160deg, var(--ctp-base), var(--ctp-crust));
+  background-size: cover;
+  background-position: center;
+  filter: blur(var(--fox-bg-blur));
+}
+
+/* Faint paw-print sprinkle on top of the picture */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%23fab387' transform='rotate(-18 40 40)'%3E%3Cellipse cx='40' cy='48' rx='11' ry='9'/%3E%3Ccircle cx='24' cy='34' r='5'/%3E%3Ccircle cx='35' cy='26' r='5'/%3E%3Ccircle cx='47' cy='26' r='5'/%3E%3Ccircle cx='57' cy='34' r='5'/%3E%3C/g%3E%3Cg fill='%23fab387' transform='rotate(14 120 118)'%3E%3Cellipse cx='120' cy='126' rx='11' ry='9'/%3E%3Ccircle cx='104' cy='112' r='5'/%3E%3Ccircle cx='115' cy='104' r='5'/%3E%3Ccircle cx='127' cy='104' r='5'/%3E%3Ccircle cx='137' cy='112' r='5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+/* ---- 4. Selection, scrollbars, links ------------------------------------ */
+::selection { background: var(--ctp-peach); color: var(--ctp-crust); }
+
+* { scrollbar-color: var(--ctp-surface2) transparent; scrollbar-width: thin; }
+
+a { text-underline-offset: 3px; }
+
+/* ---- 5. Home page: fox logo, wordmark, tagline -------------------------- */
+.index .title.fox-title {
+  background: none;
+  margin: 0 auto 1.6rem;
+  min-height: 0;
+}
+
+/* The stage wraps the picture + tail + outfits; it does the sizing and bobbing */
+.fox-stage {
+  position: relative;
+  width: 13rem;
+  max-width: 70vw;
+  margin: 0 auto -0.4rem;       /* mascot stands right above the search bar */
+  z-index: 2;
+  filter: drop-shadow(0 8px 14px rgb(17 17 27 / 0.55));
+  transform-origin: 50% 90%;
+  animation: fox-bob 4.5s ease-in-out infinite;
+}
+.fox-logo { display: block; width: 100%; height: auto; position: relative; z-index: 2; }
+
+@keyframes fox-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  45%      { transform: translateY(-5px) rotate(-2deg); }
+  70%      { transform: translateY(-2px) rotate(1.5deg); }
+}
+
+.index h1.fox-wordmark {
+  visibility: visible;
+  margin: 1.2rem 0 0.2rem;
+  font-size: 2.9rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: linear-gradient(90deg, var(--ctp-peach), var(--ctp-pink) 55%, var(--ctp-mauve));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 10px rgb(17 17 27 / 0.6));
+}
+
+.fox-tagline {
+  margin: 0;
+  color: var(--ctp-subtext1);
+  font-size: 1rem;
+  text-shadow: 0 2px 8px rgb(17 17 27 / 0.8);
+}
+
+#main_index { margin-top: 16vh; }
+
+/* ---- 6. Search bar: chunky pill with a glowing paw button --------------- */
+.search_box {
+  border-radius: 999px;
+  border: 2px solid var(--ctp-surface1);
+  background: var(--color-search-background);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: border-color 0.2s, box-shadow 0.2s;
+  overflow: hidden;
+}
+
+.search_box:focus-within {
+  border-color: var(--fox-accent);
+  box-shadow: 0 0 0 4px rgb(250 179 135 / 0.22), var(--color-search-shadow);
+}
+
+#q {
+  background: transparent;
+  color: var(--ctp-text);
+  padding-left: 1.4rem;
+  font-size: 1.05rem;
+}
+#q::placeholder { color: var(--ctp-overlay1); }
+
+#send_search {
+  background: var(--fox-accent);
+  color: var(--ctp-crust);
+  border-radius: 999px;
+  margin: 3px;
+  transition: transform 0.15s, background 0.15s;
+}
+#send_search:hover,
+#send_search:focus-visible {
+  background: var(--ctp-pink);
+  color: var(--ctp-crust);
+  transform: scale(1.06);
+}
+
+#clear_search,
+#clear_search:hover { background: transparent; border-radius: 0; }
+#clear_search { color: var(--ctp-overlay1); }
+#clear_search:hover { color: var(--ctp-red); }
+#q { border-radius: 0; }
+
+.autocomplete { border-radius: 18px; overflow: hidden; }
+.autocomplete:has(li) { border: 2px solid var(--ctp-surface1); }
+
+/* Small fox in the corner of results pages replaces the blue magnifier */
+#search_logo svg { display: none; }
+#search_logo {
+  background: url("fox-icon.png") center / contain no-repeat;
+  width: 3.4rem;
+  min-height: 2.6rem;
+  margin: 0.6rem 0.4rem 0 0.4rem;
+  padding: 0;
+  transition: transform 0.2s;
+}
+#search_logo:hover { transform: rotate(-8deg) scale(1.08); }
+
+/* Dropdown arrows (time range, safesearch...) in peach instead of black */
+:root:root:root select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z' fill='%23fab387'/%3E%3C/svg%3E");
+  background-color: var(--ctp-surface0);
+  color: var(--ctp-text);
+  border-radius: 999px;
+}
+:root:root:root select:hover,
+:root:root:root select:focus { background-color: var(--ctp-surface1); }
+
+/* Safety net: on the home page only the pill itself may blur what is behind it */
+#main_index :not(.search_box) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ---- 7. Category tabs / filters as pills -------------------------------- */
+#categories_container,
+.search_filters { gap: 0.35rem; }
+
+.category label,
+#categories .category_button,
+button.category_button {
+  border-radius: 999px;
+  border-bottom: 0 !important;
+  color: var(--ctp-subtext0);
+  transition: background 0.15s, color 0.15s;
+}
+
+.category label:hover,
+button.category_button:hover {
+  background: rgb(250 179 135 / 0.14);
+  color: var(--ctp-peach);
+}
+
+.category input:checked + label,
+button.category_button.selected {
+  background: rgb(250 179 135 / 0.2);
+  color: var(--fox-accent);
+}
+
+/* ---- 8. Results page ---------------------------------------------------- */
+/* Frosted header bar: results page only (on the home page it would show up as a blurry strip) */
+#main_results #search_header {
+  background: var(--color-header-background);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--ctp-surface0);
+}
+
+/* Home page: no bar at all behind the search pill */
+#main_index #search_header {
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0;
+}
+
+/* each result becomes a soft glass card */
+.result,
+#answers .answer,
+#results .answer,
+.dialog-error,
+.dialog-warning {
+  border-radius: var(--fox-radius);
+}
+
+#urls .result,
+#urls article.result {
+  background: var(--color-result-background);
+  border: 1px solid var(--ctp-surface0);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 0.9rem 1.2rem;
+  margin: 0 0 0.85rem;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+#urls .result:hover {
+  transform: translateY(-2px);
+  border-color: rgb(250 179 135 / 0.55);
+  box-shadow: 0 8px 24px rgb(17 17 27 / 0.45);
+}
+
+.result h3 a { color: var(--ctp-lavender); font-weight: 650; }
+.result h3 a:hover { color: var(--fox-accent); text-decoration: none; }
+.result h3 a:visited { color: var(--ctp-mauve); }
+
+.result .url_wrapper,
+.result .url_i1,
+.result .url_i2 { color: var(--ctp-green); }
+
+.result .content,
+.result p.content { color: var(--ctp-subtext1); }
+
+.result .highlight { color: var(--ctp-yellow); }
+
+.result .engines span,
+.result .engines { color: var(--ctp-overlay1); }
+
+/* sidebar + infobox + answers */
+#sidebar,
+#sidebar .infobox,
+.infobox,
+#answers,
+.answer {
+  border-radius: var(--fox-radius);
+}
+
+#sidebar { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+
+/* suggestions as little chips */
+#suggestions .wrapper form,
+#suggestions input,
+.suggestion_item,
+#suggestions input[type="submit"] {
+  border-radius: 999px;
+}
+
+/* pagination */
+#pagination button,
+#pagination input,
+.pagination button,
+.pagination input {
+  border-radius: 999px;
+  background: var(--ctp-surface0);
+  color: var(--ctp-text);
+  border: 1px solid var(--ctp-surface1);
+}
+#pagination button:hover,
+.pagination button:hover { background: var(--fox-accent); color: var(--ctp-crust); }
+
+/* back to top = a round orange button */
+#backToTop a { border-radius: 999px; }
+
+/* ---- 9. Preferences and other plain pages ------------------------------- */
+.page_with_header,
+#main_preferences,
+#main_about,
+#main_stats {
+  --_dummy: 0;
+}
+
+#main_preferences .tabs > section,
+#main_preferences .tabs label,
+#main_preferences fieldset,
+#main_preferences table {
+  border-radius: 14px;
+}
+
+button, input[type="submit"], .btn,
+#main_preferences .preferences_back a,
+#main_preferences input[type="submit"] {
+  border-radius: 999px;
+}
+
+/* Logo at the top of Preferences / About pages: swap the blue wordmark for the fox */
+.page_with_header img.logo {
+  content: url("fox-icon.png");
+  height: 3.2rem;
+  width: auto;
+  margin: 0.4rem 0 0 0.3rem;
+  filter: drop-shadow(0 4px 8px rgb(17 17 27 / 0.5));
+}
+
+/* ---- 10. Footer --------------------------------------------------------- */
+footer { color: var(--ctp-overlay2); }
+footer a { color: var(--ctp-subtext0); }
+footer a:hover { color: var(--fox-accent); }
+.fox-paws { opacity: 0.7; }
+
+/* ---- 11. Top links (About / Preferences) -------------------------------- */
+#links_on_top a { color: var(--ctp-subtext1); border-radius: 999px; }
+#links_on_top a:hover { color: var(--fox-accent); background: rgb(250 179 135 / 0.12); }
+
+/* ---- 12. Respect people who don't want motion --------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .fox-stage { animation: none; }
+  * { transition: none !important; }
+}
+
+/* ---- 13. Phones --------------------------------------------------------- */
+@media screen and (max-width: 50em) {
+  .fox-stage { width: 9.5rem; }
+  .index h1.fox-wordmark { font-size: 2.2rem; }
+  #main_index { margin-top: 7vh; }
+}
+
+/* ---------- security picker (chips under the search bar) ---------- */
+#fox-sec { display: flex; flex-direction: column; align-items: center; gap: .55rem; margin: .6rem auto 0; max-width: 46rem; padding: 0 1rem; }
+#fox-sec-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.fox-chip, #fox-sec-toggle {
+  font: inherit; font-size: .85rem; cursor: pointer; border-radius: 999px; padding: .28rem .8rem;
+  color: var(--ctp-subtext1); background: rgb(30 30 46 / var(--fox-card-alpha));
+  border: 1px solid var(--ctp-surface1); transition: all .15s ease;
+}
+.fox-chip:hover, #fox-sec-toggle:hover { border-color: var(--ctp-peach); transform: translateY(-1px); }
+.fox-chip.on, #fox-sec-toggle.on { color: var(--ctp-crust); background: var(--ctp-peach); border-color: var(--ctp-peach); font-weight: 600; }
+.fox-chip-link { background: transparent; border-style: dashed; }
+#main_results #fox-sec { margin-top: .4rem; margin-bottom: .2rem; }
+
+/* ---------- paw-print search button ---------- */
+/* hide the stock magnifier, draw three little paw prints walking up-right */
+#send_search svg { display: none; }
+#send_search > span.hide_if_nojs {
+  display: block; width: 1.9rem; height: 1.9rem; margin: auto;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='%2311111b'%3E%3Cg transform='translate(1 27) scale(.27) rotate(-30 32 32)'%3E%3Cellipse cx='32' cy='42' rx='15' ry='12'/%3E%3Cellipse cx='12' cy='29' rx='6.5' ry='8.5'/%3E%3Cellipse cx='25' cy='16' rx='6.5' ry='9'/%3E%3Cellipse cx='39' cy='16' rx='6.5' ry='9'/%3E%3Cellipse cx='52' cy='29' rx='6.5' ry='8.5'/%3E%3C/g%3E%3Cg transform='translate(15 10) scale(.27) rotate(10 32 32)'%3E%3Cellipse cx='32' cy='42' rx='15' ry='12'/%3E%3Cellipse cx='12' cy='29' rx='6.5' ry='8.5'/%3E%3Cellipse cx='25' cy='16' rx='6.5' ry='9'/%3E%3Cellipse cx='39' cy='16' rx='6.5' ry='9'/%3E%3Cellipse cx='52' cy='29' rx='6.5' ry='8.5'/%3E%3C/g%3E%3Cg transform='translate(29 24) scale(.27) rotate(-10 32 32)'%3E%3Cellipse cx='32' cy='42' rx='15' ry='12'/%3E%3Cellipse cx='12' cy='29' rx='6.5' ry='8.5'/%3E%3Cellipse cx='25' cy='16' rx='6.5' ry='9'/%3E%3Cellipse cx='39' cy='16' rx='6.5' ry='9'/%3E%3Cellipse cx='52' cy='29' rx='6.5' ry='8.5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+#send_search:hover > span.hide_if_nojs { animation: fox-sniff .7s ease-in-out infinite alternate; }
+@keyframes fox-sniff { from { transform: translateY(1px) rotate(-4deg); } to { transform: translateY(-2px) rotate(4deg); } }
+
+/* ---------- loading screen ---------- */
+#fox-loading {
+  position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center;
+  background: rgb(17 17 27 / .82); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+#fox-loading.show { display: flex; }
+.fox-loading-box { text-align: center; color: var(--ctp-text); }
+#fox-loading-img { max-width: min(16rem, 60vw); max-height: 16rem; border-radius: 1.2rem; }
+.fox-loading-box p { margin: .8rem 0 0; color: var(--ctp-subtext1); font-size: 1.05rem; }
+/* paw trail fallback (only when there is no loading.gif) */
+.fox-paw-trail { display: none; justify-content: center; gap: .9rem; height: 3rem; }
+#fox-loading.nogif #fox-loading-img { display: none; }
+#fox-loading.nogif .fox-paw-trail { display: flex; }
+.fox-paw-trail i {
+  width: 2rem; height: 2rem; opacity: 0; animation: fox-step 1.2s infinite;
+  background: url("paw.svg") center / contain no-repeat;
+}
+.fox-paw-trail i:nth-child(odd)  { transform: translateY(.7rem) rotate(80deg); }
+.fox-paw-trail i:nth-child(even) { transform: translateY(-.3rem) rotate(100deg); }
+.fox-paw-trail i:nth-child(2) { animation-delay: .25s; }
+.fox-paw-trail i:nth-child(3) { animation-delay: .5s; }
+.fox-paw-trail i:nth-child(4) { animation-delay: .75s; }
+@keyframes fox-step { 0%, 15% { opacity: 0; } 30%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* =====================================================================
+   FURRY UPGRADE
+   ===================================================================== */
+
+/* ---------- home fox: tail, outfits, boop ---------- */
+.fox-tail { position: absolute; z-index: 1; right: -12%; bottom: 6%; width: 32%; transform-origin: 18% 90%; pointer-events: none; }
+.fox-stage:hover .fox-tail, .fox-stage.wag .fox-tail { animation: fox-wag .45s ease-in-out infinite alternate; }
+@keyframes fox-wag { from { transform: rotate(-12deg); } to { transform: rotate(16deg); } }
+
+.fox-outfits { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.outfit { position: absolute; }
+.outfit.santa   { left: 38%; top: -9%; width: 31%; transform: rotate(10deg); }
+.outfit.defcon  { left: 41%; top: -1%; width: 25%; transform: rotate(8deg); }
+.outfit.pumpkin { left: 3%;  top: 34%; width: 19%; }
+.outfit.scarf   { left: 33%; top: 52%; width: 31%; transform: rotate(-4deg); }
+
+.fox-nose { position: absolute; z-index: 4; left: 33%; top: 38%; width: 11%; height: 11%; border: 0; border-radius: 50%; background: transparent; padding: 0; }
+.fox-stage.booped { animation: fox-squish .35s ease-out; }
+@keyframes fox-squish { 0% { transform: scale(1); } 30% { transform: scale(.94, 1.05); } 60% { transform: scale(1.04, .97); } 100% { transform: scale(1); } }
+.fox-hearts { position: absolute; z-index: 5; left: 30%; top: 30%; pointer-events: none; }
+.fox-hearts .heart { position: absolute; font-size: 1.4rem; opacity: 0; animation: fox-heart 1.4s ease-out forwards; }
+@keyframes fox-heart { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, -10px), -4.5rem) scale(1.2); } }
+
+/* ---------- corner fox tilts while you type ---------- */
+#search_logo { transform-origin: 50% 90%; }
+#search_logo.tilt-l { animation: fox-tilt-l .6s ease-out; }
+#search_logo.tilt-r { animation: fox-tilt-r .6s ease-out; }
+@keyframes fox-tilt-l { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-14deg); } 65% { transform: rotate(-6deg); } }
+@keyframes fox-tilt-r { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(14deg); } 65% { transform: rotate(6deg); } }
+
+/* ---------- paw cursor over clickable things and the search bar ---------- */
+a, button, label, select, summary, [role="button"], #q, .category, .fox-chip, #send_search {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 64 64'%3E%3Cg fill='%23fab387' stroke='%2311111b' stroke-width='3'%3E%3Cellipse cx='32' cy='42' rx='15' ry='12'/%3E%3Cellipse cx='12' cy='29' rx='6.5' ry='8.5' transform='rotate(-20 12 29)'/%3E%3Cellipse cx='25' cy='16' rx='6.5' ry='9' transform='rotate(-6 25 16)'/%3E%3Cellipse cx='39' cy='16' rx='6.5' ry='9' transform='rotate(6 39 16)'/%3E%3Cellipse cx='52' cy='29' rx='6.5' ry='8.5' transform='rotate(20 52 29)'/%3E%3C/g%3E%3C/svg%3E") 14 14, pointer;
+}
+
+/* ---------- little paw before every result title ---------- */
+article.result h3 a::before {
+  content: ""; display: inline-block; width: 1.05em; height: 1.05em; margin-right: .4em; vertical-align: -.15em;
+  background: url("paw.svg") center / contain no-repeat; opacity: .85;
+}
+
+/* ---------- paw-shaped "back to top" button ---------- */
+#backToTop { border: 0 !important; background: transparent !important; }
+#backToTop a { width: 3.2rem; height: 3.2rem; padding: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+#backToTop a::before {
+  content: ""; position: absolute; inset: 0; background: url("paw.svg") center / contain no-repeat;
+  filter: drop-shadow(0 3px 6px rgb(17 17 27 / .6));
+}
+#backToTop a svg { position: relative; z-index: 1; width: 1.1rem; height: 1.1rem; margin-top: .55rem; color: var(--ctp-crust); stroke: var(--ctp-crust); fill: var(--ctp-crust); }
+#backToTop a:hover { transform: translateY(-3px); }
+
+/* ---------- paw-print dividers ---------- */
+footer, #pagination, #sidebar-end-collapsible { border-top: 0 !important; border-bottom: 0 !important; }
+footer::before, #pagination::before, #sidebar-end-collapsible::before {
+  content: ""; display: block; height: 1.3rem; margin: 0 auto .6rem; opacity: .5;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='22' viewBox='0 0 64 32'%3E%3Cg fill='%23fab387' transform='translate(0 -4) scale(.5)'%3E%3Cellipse cx='32' cy='42' rx='15' ry='12'/%3E%3Cellipse cx='12' cy='29' rx='6.5' ry='8.5' transform='rotate(-20 12 29)'/%3E%3Cellipse cx='25' cy='16' rx='6.5' ry='9' transform='rotate(-6 25 16)'/%3E%3Cellipse cx='39' cy='16' rx='6.5' ry='9' transform='rotate(6 39 16)'/%3E%3Cellipse cx='52' cy='29' rx='6.5' ry='8.5' transform='rotate(20 52 29)'/%3E%3C/g%3E%3C/svg%3E") center / 44px 22px repeat-x;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+}
+
+/* ---------- confused fox (no results / 404) ---------- */
+.fox-nodens { display: flex; gap: 1.2rem; align-items: center; text-align: left; }
+.fox-confused-wrap { position: relative; flex: none; width: 5.5rem; }
+.fox-confused-wrap.big { width: 11rem; margin: 0 auto 1rem; }
+.fox-confused { width: 100%; height: auto; transform-origin: 50% 90%; animation: fox-confused 3.2s ease-in-out infinite; }
+@keyframes fox-confused { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-9deg); } 40% { transform: rotate(7deg); } 60% { transform: rotate(-5deg); } }
+.fox-question { position: absolute; top: -.7rem; right: -.2rem; font-size: 1.6rem; font-weight: 800; color: var(--ctp-peach); animation: fox-bob 2.6s ease-in-out infinite; }
+.fox-nodens-text p { margin: .2rem 0 .5rem; }
+.fox-nodens-text ul { margin: .3rem 0 0; padding-left: 1.1rem; }
+.fox-den { color: var(--ctp-peach); font-weight: 600; }
+.fox-404 { text-align: center; padding: 3rem 1rem; }
